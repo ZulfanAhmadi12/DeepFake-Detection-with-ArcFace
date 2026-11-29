@@ -11,7 +11,7 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Next actions
 
-- Planner: problem statement and plan 001.
+- Plan 001 (scaffold + face embeddings) is Ready for implementation; plans 002–004 follow (see feature catalog).
 
 ## E2E slot
 

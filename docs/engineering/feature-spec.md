@@ -1,0 +1,77 @@
+# Feature spec (contract)
+
+Contract for the pipeline from video to feature vector to model. The implementer builds to this file and does not edit it; changes go through the planner. Any change that alters cached embeddings or feature values raises `SPEC_VERSION`.
+
+- **SPEC_VERSION:** 1
+- Method: Norman & Farid, WACV 2026 (`docs/papers/…`, Methods §§ Dataset, Biometrics, Feature Engineering, Classification). Models: ADR-001.
+
+## 1. Video decoding
+
+- Decode every frame in order with OpenCV (`cv2.VideoCapture`), BGR uint8, original resolution. No frame skipping, no resizing before detection (detector input size 640×640 is handled by InsightFace).
+- Frame index `i` starts at 0. Record `total_frames` = number of frames actually decoded and `fps` from the container.
+
+## 2. Frame filters
+
+A frame is **kept** when all hold, otherwise **dropped** with the first failing reason, checked in this order:
+
+| Order | Reason code | Rule |
+|---|---|---|
+| 1 | `no_face` | no face detected |
+| 2 | `low_score` | detection score of the chosen face < `MIN_DET_SCORE` = 0.6 |
+| 3 | `pose` | \|pitch\| > 25° or \|yaw\| > 20° or \|roll\| > 20° (InsightFace `face.pose` = [pitch, yaw, roll], degrees) |
+
+- The chosen face is the one with the **largest bounding-box area**.
+- Occlusion filtering: not applied in SPEC_VERSION 1 (ADR-001 deviation 2).
+- `MIN_VALID_FRAMES` = 50. A video with fewer kept frames gets no feature vector (R5).
+
+## 3. Similarity and features
+
+Given kept embeddings E (N × 512, float32, each row L2-normalised to length 1, tolerance |‖e‖ − 1| < 1e-4):
+
+1. S = E · Eᵀ; take the strict upper triangle (k = 1): N(N−1)/2 values s, float64. No self-pairs, no duplicates.
+2. The feature vector, **in this order**:
+
+| # | Name | Definition (s as float64, population statistics) |
+|---|---|---|
+| 0 | `mean` | mean(s) |
+| 1 | `variance` | var(s), ddof = 0 |
+| 2 | `skewness` | `scipy.stats.skew(s, bias=True)` |
+| 3 | `kurtosis` | `scipy.stats.kurtosis(s, fisher=True, bias=True)` (excess kurtosis) |
+| 4 | `p25` | `numpy.percentile(s, 25)`, method "linear" |
+| 5 | `p50` | `numpy.percentile(s, 50)`, method "linear" |
+| 6 | `p75` | `numpy.percentile(s, 75)`, method "linear" |
+| 7 | `var_mean_ratio` | variance / mean |
+| 8 | `kurt_var_ratio` | kurtosis / variance |
+
+- If variance == 0 or mean == 0, the ratios are undefined: the video gets no feature vector, reason `degenerate_distribution`.
+- The paper writes the similarity as cos⁻¹(v₁·v₂) but gives its range as [−1, 1]; this spec uses the dot product.
+
+## 4. Embedding cache format
+
+One file per video: `data/embeddings/<subset>/<video_stem>.npz` (gitignored), `<subset>` = `original` or `Deepfakes`.
+
+| Key | dtype / shape | Content |
+|---|---|---|
+| `embeddings` | float32 (N, 512) | kept, unit-length embeddings in frame order |
+| `frame_idx` | int32 (N,) | frame index of each kept embedding |
+| `pose` | float32 (N, 3) | pitch, yaw, roll of kept frames |
+| `det_score` | float32 (N,) | detection score of kept frames |
+| `drop_counts` | int32 (3,) | dropped frames per reason, order `no_face, low_score, pose` |
+| `total_frames` | int32 () | frames decoded |
+| `fps` | float32 () | container fps |
+| `spec_version` | int32 () | SPEC_VERSION used |
+| `model_sha256` | str () | SHA-256 of `buffalo_l.zip` used (§6) |
+
+A cache file is reused only if `spec_version` and `model_sha256` match the current values. Uploaded videos from the app (R12) are not cached unless the user saves them.
+
+## 5. Model file format
+
+Defined by plan 003 (XGBoost model + feature order + SPEC_VERSION). Not yet specified.
+
+## 6. Model weights
+
+| Pack | Source | Size (bytes) | SHA-256 | Licence |
+|---|---|---|---|---|
+| buffalo_l | https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip | 288,621,354 | **to be pinned in plan 001** (implementer reports it under Open questions; planner records it here before review) | non-commercial research only |
+
+Weights are stored in `models/buffalo_l/` (gitignored). Code refuses to load weights whose archive hash differs from the value pinned in code, which must equal this table.
