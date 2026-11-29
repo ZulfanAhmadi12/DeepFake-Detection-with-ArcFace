@@ -97,7 +97,7 @@ Gate order for implementer and QA: lint → type-check → test
 - Reset command (the only reset sessions may run, and only while holding the E2E slot): none
 - Run mode for E2E: `uv run streamlit run app.py`, then drive it in the built-in browser pane
 - Where the E2E slot queue is recorded: docs/status/current-status.md, section "E2E slot"
-- Test data rule: only sample videos the user provides or has the right to use; never download videos of real people; never commit videos
+- Test data rule: only datasets the user chose and accepted the terms of, or sample videos the user provides; never download other videos of real people; never commit videos. Current dataset (user decision 2026-11-29): FaceForensics++ C23, 150 original + 150 paired Deepfakes videos from Kaggle mirror xdxd003/ff-c23 in data/ff-c23/ (selection seed 42, pairs in data/ff-c23/manifest.csv). FF++ terms: non-commercial research only, no redistribution.
 
 ## Browser and manual QA
 
