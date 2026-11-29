@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Ready for implementation |
+| **Status** | Review — implementer: Claude (Opus), branch `claude/plan-001-scaffold-and-face-embeddings`, base `develop` @ 59e6ead |
 | **References** | requirements R1, R2, R3, R13 (`docs/product/requirements.md`); ADR-001; contract `docs/engineering/feature-spec.md` §§1, 2, 4, 6 |
 | **Prerequisites** | none |
-| **Implementation commits** | (implementer) |
+| **Implementation commits** | `59e6ead..HEAD` of `claude/plan-001-scaffold-and-face-embeddings` |
 | **Review** | (link to `docs/reviews/001-scaffold-and-face-embeddings-r1.md`) |
-| **E2E slot** | (implementer) |
+| **E2E slot** | not requested yet (QA waits for the user's `drop_reason()`, AC 7) |
 
 ## Summary
 
@@ -65,14 +65,14 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 
 ## Tasks
 
-- [ ] T1 Project scaffold and gate commands
-- [ ] T2 `weights.py` with download, hash check and pinned constant; report hash as P1
-- [ ] T3 `video.py` and its test
-- [ ] T4 `faces.py` with provider selection and largest-face choice
+- [x] T1 Project scaffold and gate commands
+- [x] T2 `weights.py` with download, hash check and pinned constant; report hash as P1
+- [x] T3 `video.py` and its test
+- [x] T4 `faces.py` with provider selection and largest-face choice
 - [ ] T5 `filters.py` constants + tests + `drop_reason()` (implementer writes it, R13 as changed 2026-11-30)
-- [ ] T6 `cache.py` and its test
-- [ ] T7 `extract.py` CLI with resume and summary
-- [ ] T8 README "Setup and extraction"
+- [x] T6 `cache.py` and its test
+- [x] T7 `extract.py` CLI with resume and summary
+- [x] T8 README "Setup and extraction"
 
 ## QA scenarios
 
@@ -95,7 +95,9 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 
 | # | Question (implementer) | Answer (planner with the user) |
 |---|---|---|
-| P1 | SHA-256 of buffalo_l.zip at first download: … | (planner records it in feature-spec §6) |
+| P1 | SHA-256 of buffalo_l.zip at first download (2026-11-29, 288,621,354 bytes, matches ADR-001 size): `80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f`. Pinned as `BUFFALO_L_SHA256` in `src/deepfake_detector/weights.py`. | (planner records it in feature-spec §6) |
+| P2 | GPU: `onnxruntime-gpu` 1.32 lists the CUDA provider but cannot load it (`cublasLt64_13.dll` missing; no CUDA toolkit installed). Extraction runs on CPU at ~150 ms/frame (~6 h for 300 videos). Enabling the GPU needs either a CUDA 13 + cuDNN 9 install by the user or new pip dependencies (`nvidia-cublas`, `nvidia-cuda-runtime`, `nvidia-cudnn` for CUDA 13), which this plan does not name. Accept CPU for plan 001, or plan the GPU stack separately? | |
+| P3 | Dependency versions differ from what ADR-001 implies: PyPI resolved `insightface` 2.1 (ADR context was 0.7.x). Its `FaceAnalysis` loads the same buffalo_l files from a local directory without network access, but defaults to multi-scale detection; the code passes `det_size=(640, 640)` explicitly (feature-spec §1). `insightface` also requires CPU `onnxruntime` and GUI `opencv-python`, which would shadow `onnxruntime-gpu` and `opencv-python-headless`; `pyproject.toml` excludes them with `[tool.uv] override-dependencies`. Detector candidate threshold is InsightFace's default 0.5, so faces scoring below 0.5 count as `no_face`, not `low_score`. Confirm, or record in ADR-001. | |
 
 ## QA results
 

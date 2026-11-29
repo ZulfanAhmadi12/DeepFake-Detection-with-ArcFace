@@ -1,0 +1,102 @@
+"""InsightFace buffalo_l wrapper: provider selection, largest face, pose and embedding (ADR-001).
+
+Detection runs on the whole frame; the 3D-landmark (pose) model and ArcFace run only on the
+largest face, and ArcFace only when the frame passes the filters.
+"""
+
+from __future__ import annotations
+
+from dataclasses import dataclass
+from pathlib import Path
+from typing import Any
+
+import numpy as np
+from numpy.typing import NDArray
+
+from .filters import FaceObservation, drop_reason
+from .video import Frame
+
+DET_SIZE = (640, 640)
+"""Detector input size (feature-spec §1); InsightFace resizes the frame internally."""
+DET_THRESH = 0.5
+"""Detector candidate threshold (InsightFace default). Faces below it count as ``no_face``."""
+_MODULES = ["detection", "landmark_3d_68", "recognition"]
+CUDA = "CUDAExecutionProvider"
+CPU = "CPUExecutionProvider"
+
+
+@dataclass(frozen=True)
+class FrameResult:
+    """Outcome for one frame: a reason code, or the kept face and its unit-length embedding."""
+
+    reason: str | None
+    face: FaceObservation | None
+    embedding: NDArray[np.float32] | None
+
+
+def largest_index(bboxes: NDArray[Any]) -> int | None:
+    """Index of the box with the largest area in an ``(n, >=4)`` array of x1, y1, x2, y2."""
+    if bboxes.shape[0] == 0:
+        return None
+    widths = bboxes[:, 2] - bboxes[:, 0]
+    heights = bboxes[:, 3] - bboxes[:, 1]
+    return int(np.argmax(widths * heights))
+
+
+def unit(vector: NDArray[Any]) -> NDArray[np.float32]:
+    """L2-normalise in float64, return float32."""
+    v = np.asarray(vector, dtype=np.float64).reshape(-1)
+    norm = float(np.linalg.norm(v))
+    if norm == 0.0:
+        raise ValueError("zero-length embedding")
+    return (v / norm).astype(np.float32)
+
+
+def available_providers() -> list[str]:
+    import onnxruntime
+
+    return [str(p) for p in onnxruntime.get_available_providers()]
+
+
+def choose_providers(available: list[str], prefer_gpu: bool) -> list[str]:
+    """CUDA first with CPU fallback when CUDA is offered and wanted, otherwise CPU only."""
+    return [CUDA, CPU] if prefer_gpu and CUDA in available else [CPU]
+
+
+class FaceModel:
+    """Loads buffalo_l from a directory already checked by :func:`weights.verify`."""
+
+    def __init__(self, pack_dir: Path, prefer_gpu: bool = True) -> None:
+        from insightface.app import FaceAnalysis
+
+        requested = choose_providers(available_providers(), prefer_gpu)
+        app: Any = FaceAnalysis(name=str(pack_dir), allowed_modules=_MODULES, providers=requested)
+        app.prepare(ctx_id=0, det_thresh=DET_THRESH, det_size=DET_SIZE)
+        self._det: Any = app.models["detection"]
+        self._landmark: Any = app.models["landmark_3d_68"]
+        self._rec: Any = app.models["recognition"]
+        used = [str(p) for p in self._det.session.get_providers()]
+        self.provider = used[0]
+        self.cuda_fallback = CUDA in requested and self.provider != CUDA
+        """True when CUDA was requested but onnxruntime could not load it."""
+
+    def analyse(self, frame: Frame) -> FrameResult:
+        from insightface.app.common import Face
+
+        bboxes, kpss = self._det.detect(frame, max_num=0)
+        idx = largest_index(np.asarray(bboxes))
+        if idx is None:
+            return FrameResult(drop_reason(None), None, None)
+        face: Any = Face(
+            bbox=bboxes[idx, 0:4],
+            kps=None if kpss is None else kpss[idx],
+            det_score=bboxes[idx, 4],
+        )
+        self._landmark.get(frame, face)
+        pitch, yaw, roll = (float(x) for x in face.pose)
+        observation = FaceObservation(float(face.det_score), pitch, yaw, roll)
+        reason = drop_reason(observation)
+        if reason is not None:
+            return FrameResult(reason, observation, None)
+        self._rec.get(frame, face)
+        return FrameResult(None, observation, unit(face.embedding))
