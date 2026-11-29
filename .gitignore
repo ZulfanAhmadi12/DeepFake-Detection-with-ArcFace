@@ -1,0 +1,35 @@
+# Paper originals and conversion (copyrighted, local only)
+*.pdf
+*.docx
+docs/papers/
+
+# Media, datasets, embeddings, weights (Non-negotiable rule 2)
+data/
+samples/
+models/
+*.mp4
+*.mov
+*.avi
+*.mkv
+*.webm
+*.npy
+*.npz
+*.onnx
+*.pt
+*.pth
+
+# Python
+.venv/
+__pycache__/
+*.pyc
+.pytest_cache/
+.mypy_cache/
+.ruff_cache/
+
+# Secrets
+.env
+.env.*
+!.env.example
+
+# Claude worktrees
+.claude/worktrees/
