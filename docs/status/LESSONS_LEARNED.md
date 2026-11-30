@@ -14,3 +14,8 @@ Durable lessons only.
 - FF++ C23 mp4 files keep the `moov` index at the end, so any truncated copy fails to open (no partial decode); QA Q7 cannot produce a half-decodable FF++ file by truncation.
 - On this machine the full 300-video extraction takes about an hour on the GPU (~20–25 ms/frame, 154k frames).
 - Build cache paths from the manifest's folder name, never from the full relative path: an absolute path in the manifest otherwise escapes `--cache-dir` (`Path / absolute` discards the left side).
+
+## Features and scripts
+
+- `np.var` of a constant float64 sample is not always exactly 0 (e.g. twenty copies of 0.8 give ~1e-33, because the computed mean differs from 0.8 in the last bit). Test "all values equal" when the contract means mathematical variance 0; constant float32-derived similarities (identical embeddings) do give an exact 0.
+- On Windows, `Path.read_text()` / `write_text()` without `encoding=` use cp1252: writing `ᵀ` raises mid-write and leaves a truncated file. Pass `encoding="utf-8"` (and an explicit `newline=`) in every helper script that edits repo files.

@@ -7,6 +7,7 @@ docs/papers/
 data/
 samples/
 models/
+reports/
 *.mp4
 *.mov
 *.avi

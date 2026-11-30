@@ -35,6 +35,30 @@ uv run python -m deepfake_detector.extract --manifest data/ff-c23/manifest.csv
 - **Privacy.** `data/`, `models/` and `samples/` are gitignored. Output lists dataset video IDs and
   counts only; no frames or face crops are written to disk.
 
+## Features and figures
+
+```sh
+uv run python -m deepfake_detector.featurize --manifest data/ff-c23/manifest.csv
+uv run python -m deepfake_detector.figures
+```
+
+- **Features.** For each cached video, the kept embeddings E give the pairwise similarities
+  s = upper triangle of E·Eᵀ (N(N−1)/2 values, no self-pairs) and the 9 statistics of
+  feature-spec §3. `featurize` writes one row per manifest video to
+  `data/features/features_v1.csv` (feature-spec §7) and prints the status counts and the median
+  kept frames (`n_valid`) and decoded frames per subset. Videos with fewer than 50 kept frames get
+  `not_enough_frames`, a zero variance or mean gives `degenerate_distribution`, and a missing,
+  stale or invalid cache gives `missing_cache`; those rows have empty features. Options:
+  `--cache-dir`, `--out`.
+- **Figures.** `figures` reads the feature table and caches and writes PNGs (200 dpi) to
+  `reports/figures/`, each with a `.csv` of the plotted values: F1 similarity histograms of two
+  real/fake pairs in the style of the paper's Figure 2 (default: the two pairs with the largest
+  fake-minus-real variance; `--pairs 006,025` picks others), F2 the 9 features per video, real vs.
+  Deepfakes, F3 kept frames per video against the 50-frame minimum and the paper's ~2000-frame
+  best-accuracy length. Options: `--features`, `--cache-dir`, `--out`, `--pairs`.
+- **Privacy.** `data/` and `reports/` are gitignored. Figures and their CSVs hold aggregate
+  statistics and dataset video IDs only, no faces or file paths.
+
 ## Development
 
 ```sh
@@ -45,5 +69,11 @@ uv run pytest            # fast tests, synthetic data only
 uv run pytest -m slow    # also tests that load the face model (needs `weights fetch`)
 ```
 
-Key functions such as `drop_reason()` in `src/deepfake_detector/filters.py` are on the user's
-"Study later" list (R13, changed 2026-11-30); the implementer writes them.
+## Study later
+
+Key functions the user studies later (R13, changed 2026-11-30); the implementer writes them:
+
+- `drop_reason()` in `src/deepfake_detector/filters.py`: the frame filters (feature-spec §2).
+- `pairwise_similarities()` in `src/deepfake_detector/features.py`: similarity matrix, upper
+  triangle only.
+- `compute_features()` in `src/deepfake_detector/features.py`: the 9 distribution statistics.

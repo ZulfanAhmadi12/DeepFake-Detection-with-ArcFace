@@ -14,7 +14,6 @@ from __future__ import annotations
 
 import argparse
 import contextlib
-import csv
 import statistics
 import sys
 import time
@@ -27,11 +26,9 @@ import numpy as np
 from . import SPEC_VERSION, cache, weights
 from .faces import FaceModel, FrameResult
 from .filters import DROP_REASONS
+from .manifest import VIDEO_COLUMNS, read_rows, video_ref
 from .video import Frame, Video
 
-MANIFEST_COLUMNS = ("original_path", "fake_path")
-SUBSETS = ("original", "Deepfakes")
-"""Allowed video folder names; they become ``<subset>`` in the cache path (feature-spec §4)."""
 DEFAULT_CACHE_DIR = Path("data/embeddings")
 
 Analyse = Callable[[Frame], FrameResult]
@@ -53,33 +50,20 @@ class Summary:
 
 
 def read_manifest(manifest: Path, cache_dir: Path) -> list[VideoJob]:
-    """One job per manifest cell in ``MANIFEST_COLUMNS``, in file order, without duplicates."""
+    """One job per manifest cell in ``VIDEO_COLUMNS``, in file order, without duplicates."""
     root = manifest.parent
     jobs: list[VideoJob] = []
     seen: set[str] = set()
-    with manifest.open(newline="", encoding="utf-8") as fh:
-        reader = csv.DictReader(fh)
-        missing = [c for c in MANIFEST_COLUMNS if c not in (reader.fieldnames or [])]
-        if missing:
-            raise ValueError(f"manifest lacks columns: {', '.join(missing)}")
-        for row in reader:
-            for column in MANIFEST_COLUMNS:
-                rel = Path(row[column])
-                # Subset is the video's folder name only and must be one of SUBSETS
-                # (feature-spec §4), so cache files always stay under cache_dir.
-                subset, stem = rel.parent.name, rel.stem
-                if subset not in SUBSETS:
-                    raise ValueError(
-                        f"manifest line {reader.line_num}, {column}: folder must be one of "
-                        f"{', '.join(SUBSETS)}, got {subset!r}"
-                    )
-                video_id = f"{subset}/{stem}"
-                if video_id in seen:
-                    continue
-                seen.add(video_id)
-                jobs.append(
-                    VideoJob(video_id, root / rel, cache.cache_path(cache_dir, subset, stem))
-                )
+    for line, row in read_rows(manifest, VIDEO_COLUMNS):
+        for column in VIDEO_COLUMNS:
+            subset, stem = video_ref(row[column], line, column)
+            video_id = f"{subset}/{stem}"
+            if video_id in seen:
+                continue
+            seen.add(video_id)
+            jobs.append(
+                VideoJob(video_id, root / row[column], cache.cache_path(cache_dir, subset, stem))
+            )
     return jobs
 
 

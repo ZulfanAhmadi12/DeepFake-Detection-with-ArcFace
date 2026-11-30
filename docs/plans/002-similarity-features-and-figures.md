@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Ready for implementation |
+| **Status** | Review |
 | **References** | requirements R4, R5, R7 (dataset length statistics), R13; contract `docs/engineering/feature-spec.md` §§2 (`MIN_VALID_FRAMES`), 3, 4, 7 |
 | **Prerequisites** | plan 001 at QA passed **and merged into develop** (cache format, `cache.py`, the 300 cache files in `data/embeddings/`) |
-| **Implementation commits** | (implementer) |
+| **Implementation commits** | `4a58467..HEAD` of `claude/plan-002-similarity-features-and-figures` (implementer session 2026-11-30, base develop 4a58467) |
 | **Review** | (link to `docs/reviews/002-similarity-features-and-figures-r1.md`) |
-| **E2E slot** | (implementer) |
+| **E2E slot** | not taken yet (QA takes it for T5) |
 
 ## Summary
 
@@ -64,10 +64,10 @@ The pairwise similarities of one video form a distribution. Mean and variance gi
 
 ## Tasks
 
-- [ ] T1 `features.py` + tests
-- [ ] T2 shared manifest reader (if needed) + `featurize.py` CLI + tests
-- [ ] T3 `figures.py` F1–F3 + CSV side files + smoke test
-- [ ] T4 `.gitignore` adds `reports/`; README "Features and figures" and "Study later"
+- [x] T1 `features.py` + tests
+- [x] T2 shared manifest reader (`manifest.py`, moved out of `extract.py`) + `featurize.py` CLI + tests
+- [x] T3 `figures.py` F1–F3 + CSV side files + smoke test
+- [x] T4 `.gitignore` adds `reports/`; README "Features and figures" and "Study later"
 - [ ] T5 run featurize and figures on the real dataset (QA)
 
 ## QA scenarios
