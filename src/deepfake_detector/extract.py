@@ -27,9 +27,11 @@ import numpy as np
 from . import SPEC_VERSION, cache, weights
 from .faces import FaceModel, FrameResult
 from .filters import DROP_REASONS
-from .video import Frame, Video, VideoError
+from .video import Frame, Video
 
 MANIFEST_COLUMNS = ("original_path", "fake_path")
+SUBSETS = ("original", "Deepfakes")
+"""Allowed video folder names; they become ``<subset>`` in the cache path (feature-spec §4)."""
 DEFAULT_CACHE_DIR = Path("data/embeddings")
 
 Analyse = Callable[[Frame], FrameResult]
@@ -63,9 +65,14 @@ def read_manifest(manifest: Path, cache_dir: Path) -> list[VideoJob]:
         for row in reader:
             for column in MANIFEST_COLUMNS:
                 rel = Path(row[column])
-                # Subset is the video's folder name only (feature-spec §4: original or
-                # Deepfakes), so cache files stay under cache_dir even for absolute paths.
+                # Subset is the video's folder name only and must be one of SUBSETS
+                # (feature-spec §4), so cache files always stay under cache_dir.
                 subset, stem = rel.parent.name, rel.stem
+                if subset not in SUBSETS:
+                    raise ValueError(
+                        f"manifest line {reader.line_num}, {column}: folder must be one of "
+                        f"{', '.join(SUBSETS)}, got {subset!r}"
+                    )
                 video_id = f"{subset}/{stem}"
                 if video_id in seen:
                     continue
@@ -120,7 +127,7 @@ def run(jobs: list[VideoJob], analyse: Analyse, model_sha256: str) -> Summary:
         prefix = f"[{n:>{width}}/{len(jobs)}] {job.video_id}:"
         if cache.is_fresh(job.target, SPEC_VERSION, model_sha256):
             summary.skipped += 1
-            with contextlib.suppress(OSError, ValueError, KeyError):
+            with contextlib.suppress(*cache.READ_ERRORS):
                 summary.kept_ratios.append(_kept_ratio(cache.read(job.target)))
             print(f"{prefix} skipped (cached)", flush=True)
             continue
@@ -128,9 +135,12 @@ def run(jobs: list[VideoJob], analyse: Analyse, model_sha256: str) -> Summary:
         try:
             record = extract_video(job.source, analyse, model_sha256)
             cache.write(job.target, record)
-        except (VideoError, OSError, ValueError, RuntimeError) as exc:
+        except Exception as exc:
+            # Any per-video failure (decoder, OpenCV, InsightFace alignment asserts, ...) is
+            # recorded and the batch goes on; KeyboardInterrupt is not an Exception, so Ctrl+C
+            # still stops the run. Only the type is printed: messages may hold paths or data.
             summary.failed.append(job.video_id)
-            print(f"{prefix} FAILED ({type(exc).__name__}: {exc})", flush=True)
+            print(f"{prefix} FAILED ({type(exc).__name__})", flush=True)
             continue
         summary.cached += 1
         ratio = _kept_ratio(record)
@@ -162,12 +172,11 @@ def main(argv: list[str] | None = None) -> int:
     args = parser.parse_args(argv)
 
     try:
-        pack = weights.verify(args.models_dir)
-    except weights.WeightsError as exc:
+        jobs = read_manifest(args.manifest, args.cache_dir)
+        model = FaceModel(args.models_dir, prefer_gpu=not args.cpu)
+    except (weights.WeightsError, ValueError) as exc:
         print(f"error: {exc}", file=sys.stderr)
         return 1
-    jobs = read_manifest(args.manifest, args.cache_dir)
-    model = FaceModel(pack, prefer_gpu=not args.cpu)
     if model.cuda_fallback:
         print("Notice: CUDA provider unavailable, falling back to CPU (slower).")
     print(f"Provider: {model.provider}; {len(jobs)} videos")

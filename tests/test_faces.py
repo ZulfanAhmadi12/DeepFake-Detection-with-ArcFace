@@ -49,11 +49,30 @@ def test_choose_providers(available: list[str], prefer_gpu: bool, expected: list
     assert faces.choose_providers(available, prefer_gpu) == expected
 
 
+def test_describe_providers() -> None:
+    same = {"detection": faces.CUDA, "landmark_3d_68": faces.CUDA, "recognition": faces.CUDA}
+    assert faces.describe_providers(same) == faces.CUDA
+    mixed = {**same, "recognition": faces.CPU}
+    assert faces.describe_providers(mixed) == (
+        "detection=CUDAExecutionProvider, landmark_3d_68=CUDAExecutionProvider, "
+        "recognition=CPUExecutionProvider"
+    )
+
+
+def test_face_model_refuses_unverified_folder(tmp_path: Path) -> None:
+    # Without a verified pack, InsightFace must never be reached (it could download a model
+    # zoo pack without a hash check; review 001-r1 finding 5).
+    from deepfake_detector import weights
+
+    with pytest.raises(weights.WeightsError):
+        faces.FaceModel(tmp_path / "no-models")
+
+
 @pytest.mark.slow
 def test_model_loads_and_finds_no_face_in_blank_frame() -> None:
     from deepfake_detector import weights
 
-    pack = weights.verify(Path("models"))
-    model = faces.FaceModel(pack)
+    model = faces.FaceModel(Path("models"))
+    assert set(model.providers) == set(weights.MODEL_FILES)
     result = model.analyse(np.zeros((480, 640, 3), dtype=np.uint8))
     assert result.reason == "no_face" and result.embedding is None

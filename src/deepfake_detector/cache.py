@@ -7,6 +7,7 @@ file that looks complete.
 from __future__ import annotations
 
 import os
+import zipfile
 from dataclasses import dataclass
 from pathlib import Path
 
@@ -18,6 +19,14 @@ from .filters import DROP_REASONS
 EMBEDDING_DIM = 512
 UNIT_TOLERANCE = 1e-4
 TMP_SUFFIX = ".tmp"
+READ_ERRORS: tuple[type[Exception], ...] = (
+    OSError,
+    ValueError,
+    KeyError,
+    EOFError,
+    zipfile.BadZipFile,
+)
+"""Errors that mean a cache file is unreadable or truncated (treated as stale)."""
 
 
 class CacheError(ValueError):
@@ -119,5 +128,5 @@ def is_fresh(path: Path, spec_version: int, model_sha256: str) -> bool:
                 int(data["spec_version"]) == spec_version
                 and str(data["model_sha256"]) == model_sha256
             )
-    except (OSError, ValueError, KeyError):
+    except READ_ERRORS:
         return False

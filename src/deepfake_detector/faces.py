@@ -13,6 +13,7 @@ from typing import Any
 import numpy as np
 from numpy.typing import NDArray
 
+from . import weights
 from .filters import FaceObservation, drop_reason
 from .video import Frame
 
@@ -20,7 +21,6 @@ DET_SIZE = (640, 640)
 """Detector input size (feature-spec §1); InsightFace resizes the frame internally."""
 DET_THRESH = 0.5
 """Detector candidate threshold (InsightFace default). Faces below it count as ``no_face``."""
-_MODULES = ["detection", "landmark_3d_68", "recognition"]
 CUDA = "CUDAExecutionProvider"
 CPU = "CPUExecutionProvider"
 
@@ -76,24 +76,47 @@ def choose_providers(available: list[str], prefer_gpu: bool) -> list[str]:
     return [CUDA, CPU] if prefer_gpu and CUDA in available else [CPU]
 
 
+def describe_providers(providers: dict[str, str]) -> str:
+    """One provider name if all models agree, otherwise ``task=provider`` per model."""
+    if len(set(providers.values())) == 1:
+        return next(iter(providers.values()))
+    return ", ".join(f"{task}={name}" for task, name in providers.items())
+
+
 class FaceModel:
-    """Loads buffalo_l from a directory already checked by :func:`weights.verify`."""
+    """Loads the three buffalo_l models by explicit file path from a verified pack folder.
 
-    def __init__(self, pack_dir: Path, prefer_gpu: bool = True) -> None:
-        from insightface.app import FaceAnalysis
+    ``models_dir`` is checked with :func:`weights.verify` here, so the hash check cannot be
+    skipped. Loading files by path (not ``FaceAnalysis(name=<dir>)``) means no other ``.onnx`` in
+    the folder can be picked up, and InsightFace never falls back to its model-zoo download.
+    """
 
+    def __init__(self, models_dir: Path, prefer_gpu: bool = True) -> None:
+        from insightface.model_zoo import model_zoo
+
+        pack = weights.verify(models_dir)
         requested = choose_providers(available_providers(), prefer_gpu)
         if CUDA in requested:
             preload_cuda_dlls()
-        app: Any = FaceAnalysis(name=str(pack_dir), allowed_modules=_MODULES, providers=requested)
-        app.prepare(ctx_id=0, det_thresh=DET_THRESH, det_size=DET_SIZE)
-        self._det: Any = app.models["detection"]
-        self._landmark: Any = app.models["landmark_3d_68"]
-        self._rec: Any = app.models["recognition"]
-        used = [str(p) for p in self._det.session.get_providers()]
-        self.provider = used[0]
-        self.cuda_fallback = CUDA in requested and self.provider != CUDA
-        """True when CUDA was requested but onnxruntime could not load it."""
+        models: dict[str, Any] = {}
+        for task, filename in weights.MODEL_FILES.items():
+            model: Any = model_zoo.get_model(str(pack / filename), providers=requested)
+            if model is None or model.taskname != task:
+                raise weights.WeightsError(f"{filename} is not a {task} model")
+            models[task] = model
+        models["detection"].prepare(0, det_thresh=DET_THRESH, input_size=DET_SIZE)
+        models["landmark_3d_68"].prepare(0)
+        models["recognition"].prepare(0)
+        self._det: Any = models["detection"]
+        self._landmark: Any = models["landmark_3d_68"]
+        self._rec: Any = models["recognition"]
+        self.providers = {
+            task: str(model.session.get_providers()[0]) for task, model in models.items()
+        }
+        """Provider each session actually uses, by task."""
+        self.provider = describe_providers(self.providers)
+        self.cuda_fallback = CUDA in requested and any(p != CUDA for p in self.providers.values())
+        """True when CUDA was requested but at least one session could not load it."""
 
     def analyse(self, frame: Frame) -> FrameResult:
         from insightface.app.common import Face

@@ -5,6 +5,7 @@ from __future__ import annotations
 from pathlib import Path
 
 import numpy as np
+import pytest
 
 from deepfake_detector import SPEC_VERSION, cache, extract
 from deepfake_detector.faces import FrameResult
@@ -71,6 +72,51 @@ def test_absolute_manifest_paths_stay_inside_cache_dir(tmp_path: Path) -> None:
     assert job.target == tmp_path / "emb" / "original" / "006.npz"
 
 
+@pytest.mark.parametrize("bad", ["../006.mp4", "006.mp4", "other/006.mp4"])
+def test_manifest_rejects_unknown_subset(tmp_path: Path, bad: str) -> None:
+    # "../006.mp4" would otherwise write outside --cache-dir (review 001-r1 finding 6).
+    manifest = write_manifest(tmp_path, [("original/006.mp4", bad)])
+    with pytest.raises(ValueError, match="folder must be one of"):
+        extract.read_manifest(manifest, tmp_path / "emb")
+
+
+def test_unlisted_exception_fails_one_video_and_batch_continues(
+    make_video: MakeVideo, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    # cv2.error / AssertionError from InsightFace are not in any narrow except list
+    # (review 001-r1 finding 1).
+    (tmp_path / "ds" / "original").mkdir(parents=True)
+    (tmp_path / "ds" / "Deepfakes").mkdir()
+    make_video("ds/original/001.avi", 4)
+    make_video("ds/Deepfakes/001_002.avi", 4)
+    manifest = write_manifest(tmp_path / "ds", [("original/001.avi", "Deepfakes/001_002.avi")])
+    jobs = extract.read_manifest(manifest, tmp_path / "emb")
+    calls = {"n": 0}
+
+    def flaky(frame: Frame) -> FrameResult:
+        calls["n"] += 1
+        if calls["n"] == 1:
+            raise AssertionError("secret detail /path/to/video")
+        return fake_analyse(frame)
+
+    summary = extract.run(jobs, flaky, SHA)
+    assert (summary.cached, summary.failed) == (1, ["original/001"])
+    out = capsys.readouterr().out
+    assert "FAILED (AssertionError)" in out
+    assert "secret detail" not in out
+
+
+def test_unreadable_cache_is_recomputed(make_video: MakeVideo, tmp_path: Path) -> None:
+    (tmp_path / "original").mkdir()
+    make_video("original/v.avi", 4)
+    manifest = write_manifest(tmp_path, [("original/v.avi", "original/v.avi")])
+    (job,) = extract.read_manifest(manifest, tmp_path / "emb")
+    job.target.parent.mkdir(parents=True)
+    job.target.write_bytes(b"PK\x03\x04 truncated")
+    summary = extract.run([job], fake_analyse, SHA)
+    assert summary.cached == 1 and not summary.failed
+
+
 def test_run_continues_past_failure_and_resumes(make_video: MakeVideo, tmp_path: Path) -> None:
     data = tmp_path / "ds"
     (data / "original").mkdir(parents=True)
@@ -97,8 +143,9 @@ def test_run_continues_past_failure_and_resumes(make_video: MakeVideo, tmp_path:
 
 
 def test_stale_cache_is_recomputed(make_video: MakeVideo, tmp_path: Path) -> None:
-    make_video("v.avi", 4)
-    manifest = write_manifest(tmp_path, [("v.avi", "v.avi")])
+    (tmp_path / "original").mkdir()
+    make_video("original/v.avi", 4)
+    manifest = write_manifest(tmp_path, [("original/v.avi", "original/v.avi")])
     jobs = extract.read_manifest(manifest, tmp_path / "emb")
     assert len(jobs) == 1  # same cell twice is one job
     extract.run(jobs, fake_analyse, "old" + SHA[3:])

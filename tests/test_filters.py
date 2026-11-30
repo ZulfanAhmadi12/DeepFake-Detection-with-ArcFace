@@ -1,6 +1,7 @@
 """drop_reason() against feature-spec §2: thresholds, boundaries and reason order.
 
-These tests fail until the user writes drop_reason() (plan 001, R13).
+drop_reason() is written by the implementer (R13 as changed 2026-11-30); it is on the user's
+"Study later" list.
 """
 
 from __future__ import annotations

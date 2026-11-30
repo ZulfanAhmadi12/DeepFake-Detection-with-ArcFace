@@ -67,6 +67,17 @@ def test_empty_record_round_trips(tmp_path: Path) -> None:
     assert loaded.drop_counts.tolist() == [5, 0, 0]
 
 
+def test_truncated_file_is_not_fresh_and_unreadable(tmp_path: Path) -> None:
+    # A cut-off .npz raises zipfile.BadZipFile, which is not an OSError (review 001-r1 finding 3).
+    path = tmp_path / "t.npz"
+    cache.write(path, record())
+    data = path.read_bytes()
+    path.write_bytes(data[: len(data) // 2])
+    assert not cache.is_fresh(path, 1, SHA)
+    with pytest.raises(cache.READ_ERRORS):
+        cache.read(path)
+
+
 def test_no_temporary_file_left(tmp_path: Path) -> None:
     path = tmp_path / "Deepfakes" / "006_002.npz"
     cache.write(path, record())

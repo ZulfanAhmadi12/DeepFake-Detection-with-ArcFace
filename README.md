@@ -45,5 +45,5 @@ uv run pytest            # fast tests, synthetic data only
 uv run pytest -m slow    # also tests that load the face model (needs `weights fetch`)
 ```
 
-`drop_reason()` in `src/deepfake_detector/filters.py` is written by the user as a learning task
-(plan 001, R13); `tests/test_filters.py` fails until it exists.
+Key functions such as `drop_reason()` in `src/deepfake_detector/filters.py` are on the user's
+"Study later" list (R13, changed 2026-11-30); the implementer writes them.
