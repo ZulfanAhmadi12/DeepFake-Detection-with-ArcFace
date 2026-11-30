@@ -11,7 +11,7 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Next actions
 
-- Plan 001 (scaffold + face embeddings) is Ready for implementation; plans 002–004 follow (see feature catalog).
+- Plan 001 in QA. Plan 002 (similarity, features, report figures) is Ready for implementation once plan 001 is merged. Plans 003–004 follow (see feature catalog).
 
 ## E2E slot
 

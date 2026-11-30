@@ -76,3 +76,24 @@ Defined by plan 003 (XGBoost model + feature order + SPEC_VERSION). Not yet spec
 | buffalo_l | https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip | 288,621,354 | `80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f` (pinned at first download 2026-11-29, plan 001 P1) | non-commercial research only |
 
 Weights are stored in `models/buffalo_l/` (gitignored). Code refuses to load weights whose archive hash differs from the value pinned in code, which must equal this table.
+
+## 7. Feature table format
+
+One CSV for the whole dataset: `data/features/features_v<SPEC_VERSION>.csv` (gitignored), one row per manifest video (300 rows: both columns of every manifest row), in manifest order, original before fake. UTF-8, header row, `.` decimal, floats written with `repr` precision (no rounding).
+
+| Column | Type | Content |
+|---|---|---|
+| `video_id` | str | file stem, e.g. `006` or `006_002` |
+| `subset` | str | `original` or `Deepfakes` |
+| `pair_id` | str | manifest `pair_id` (the target identity), e.g. `006` |
+| `identities` | str | identity IDs present, `;`-separated: original → `006`; fake → `006;002` (target;source). Plan 003 groups folds on these |
+| `label` | int | 0 = original, 1 = deepfake |
+| `total_frames` | int | from the cache |
+| `n_valid` | int | kept frames N |
+| `n_pairs` | int | N(N−1)/2 |
+| `status` | str | `ok`, `not_enough_frames` (N < MIN_VALID_FRAMES), `degenerate_distribution` (§3), `missing_cache` (no fresh cache file per §4) |
+| `mean` … `kurt_var_ratio` | float | the 9 features in §3 order; empty when `status` ≠ `ok` |
+| `spec_version` | int | SPEC_VERSION |
+| `model_sha256` | str | from the cache |
+
+Only rows with `status = ok` are used for training; the others are counted and reported.
