@@ -7,7 +7,7 @@ Durable lessons only.
 - `insightface` (2.x) depends on CPU `onnxruntime` and GUI `opencv-python`. Installed next to `onnxruntime-gpu` / `opencv-python-headless` they overwrite the same import names, and `onnxruntime.get_available_providers()` silently loses CUDA. Exclude them with `[tool.uv] override-dependencies = ["<pkg>; sys_platform == 'never'"]`.
 - `onnxruntime-gpu` 1.32 on Windows needs CUDA 13 DLLs (`cublasLt64_13.dll`, `cudart64_13.dll`) and cuDNN 9. `CUDAExecutionProvider` appears in the available list even when they are missing; check `session.get_providers()` after creating the session to see what actually loaded. The fix without a system CUDA install is `onnxruntime-gpu[cuda,cudnn]` plus `onnxruntime.preload_dlls()`; the newest `nvidia-cublas` has no Windows wheel, so `[tool.uv] required-environments` must name win32/AMD64.
 - Slow PyPI downloads on this connection are throttled **per connection** (one stream ~10–60 KB/s, 16 parallel byte ranges ~0.7–1.1 MB/s). `pypi.nvidia.com` serves the identical nvidia-* wheels. Recovery that keeps the lock intact: download the files in parallel ranges, check each SHA-256 against `uv.lock`, `uv pip install --no-deps --offline <files>`, then delete the PEP 610 `direct_url.json` from those `nvidia_*.dist-info` folders so `uv sync` treats them as the locked registry installs instead of downloading them again.
-- Measure GPU speed only with the GPU idle (`nvidia-smi`): a running game made the GPU look only ~3× faster than the CPU.
+- Measure GPU speed only with the GPU idle (`nvidia-smi`): a running game made the GPU look only ~3× faster than the CPU; idle it is ~9× (19 vs 164 ms/frame).
 
 ## Extraction
 
