@@ -31,7 +31,7 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 3. Frame decoding follows feature-spec §1; frame filters follow §2 exactly (order of reasons, largest face, thresholds) (R1).
 4. Kept embeddings are L2-normalised float32 and cached in the format of feature-spec §4; a cache whose `spec_version` or `model_sha256` differs is recomputed, a matching one is skipped (R2).
 5. `uv run python -m deepfake_detector.extract --manifest data/ff-c23/manifest.csv` processes all 300 videos, prints progress, continues past failures, and ends with counts: cached, skipped, failed (with IDs), and median kept-frame ratio (R3).
-6. onnxruntime uses the CUDA provider when available and falls back to CPU with a one-line notice; the chosen provider is printed at start.
+6. onnxruntime uses the CUDA provider when available and falls back to CPU with a one-line notice; the chosen provider is printed at start. On this machine (RTX 5070 Ti) the CUDA provider must actually load, using NVIDIA's CUDA 13 / cuDNN 9 pip wheels as project dependencies (no system CUDA install), per ADR-001 Amendment 1 (P2).
 7. The function `drop_reason()` in `src/deepfake_detector/filters.py` is left as `TODO(human)` for the user, with complete unit tests that fail until it is written (R13). QA starts only after the user has written it.
 8. Nothing listed in Non-negotiable rules 1, 2, 5 is violated: no network calls except the weight download, nothing under `data/`, `models/` or any video/npz/onnx committed, no face crops written to disk.
 

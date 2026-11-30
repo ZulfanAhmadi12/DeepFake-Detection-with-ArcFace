@@ -21,6 +21,7 @@ A frame is **kept** when all hold, otherwise **dropped** with the first failing 
 | 3 | `pose` | \|pitch\| > 25° or \|yaw\| > 20° or \|roll\| > 20° (InsightFace `face.pose` = [pitch, yaw, roll], degrees) |
 
 - The chosen face is the one with the **largest bounding-box area**.
+- The detector runs at `det_size = (640, 640)` with InsightFace's own candidate threshold 0.5: a face scoring below 0.5 is never returned, so such a frame counts as `no_face`; `low_score` therefore covers scores in [0.5, 0.6) (plan 001 P3).
 - Occlusion filtering: not applied in SPEC_VERSION 1 (ADR-001 deviation 2).
 - `MIN_VALID_FRAMES` = 50. A video with fewer kept frames gets no feature vector (R5).
 
@@ -72,6 +73,6 @@ Defined by plan 003 (XGBoost model + feature order + SPEC_VERSION). Not yet spec
 
 | Pack | Source | Size (bytes) | SHA-256 | Licence |
 |---|---|---|---|---|
-| buffalo_l | https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip | 288,621,354 | **to be pinned in plan 001** (implementer reports it under Open questions; planner records it here before review) | non-commercial research only |
+| buffalo_l | https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip | 288,621,354 | `80ffe37d8a5940d59a7384c201a2a38d4741f2f3c51eef46ebb28218a7b0ca2f` (pinned at first download 2026-11-29, plan 001 P1) | non-commercial research only |
 
 Weights are stored in `models/buffalo_l/` (gitignored). Code refuses to load weights whose archive hash differs from the value pinned in code, which must equal this table.
