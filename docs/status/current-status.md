@@ -11,11 +11,11 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Next actions
 
-- Plan 001 in QA. Plan 002 (similarity, features, report figures) is Ready for implementation once plan 001 is merged. Plans 003–004 follow (see feature catalog).
+- Plan 001 QA passed (2026-11-30): embeddings for all 300 videos are in `data/embeddings/` (main checkout, gitignored). The user merges `claude/plan-001-scaffold-and-face-embeddings` into develop. Plan 002 (similarity, features, report figures) is Ready for implementation once plan 001 is merged; 4 videos have < 50 kept frames (original/225, original/826, original/854, Deepfakes/854_747) and get no feature vector (R5). Plans 003–004 follow (see feature catalog).
 
 ## E2E slot
 
-- Held by: plan 001 QA (implementer session, branch `claude/plan-001-scaffold-and-face-embeddings`), since 2026-11-30
+- Held by: none (released by plan 001 at QA passed, 2026-11-30)
 - Queue: none
 
 ## Needs manual verification

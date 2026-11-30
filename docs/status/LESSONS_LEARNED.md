@@ -11,4 +11,6 @@ Durable lessons only.
 
 ## Extraction
 
+- FF++ C23 mp4 files keep the `moov` index at the end, so any truncated copy fails to open (no partial decode); QA Q7 cannot produce a half-decodable FF++ file by truncation.
+- On this machine the full 300-video extraction takes about an hour on the GPU (~20–25 ms/frame, 154k frames).
 - Build cache paths from the manifest's folder name, never from the full relative path: an absolute path in the manifest otherwise escapes `--cache-dir` (`Path / absolute` discards the left side).

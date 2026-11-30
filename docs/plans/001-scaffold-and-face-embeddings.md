@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (review r1 findings 1–8 fixed in 0f05846) — implementer: Claude (Opus), branch `claude/plan-001-scaffold-and-face-embeddings`, base `develop` @ 554c482 |
+| **Status** | QA passed (2026-11-30) — implementer: Claude (Opus), branch `claude/plan-001-scaffold-and-face-embeddings`, base `develop` @ 9640d13 |
 | **References** | requirements R1, R2, R3, R13 (`docs/product/requirements.md`); ADR-001; contract `docs/engineering/feature-spec.md` §§1, 2, 4, 6 |
 | **Prerequisites** | none |
-| **Implementation commits** | `554c482..0f05846` (after rebase onto the review commit): b50862f, cfc5d3f, 3a9a80e, fc4a324, dbf1329, a91fb43; review fixes 0f05846. Reviewed range r1: `bc95100..a12177c` (same changes before the rebase). |
-| **Review** | [r1](../reviews/001-scaffold-and-face-embeddings-r1.md): Go to QA; findings 1–8 fixed in 0f05846 |
-| **E2E slot** | held by plan 001 QA since 2026-11-30 |
+| **Implementation commits** | `9640d13..HEAD` of the branch after the final rebase: 92ab232 scaffold + weights, ab70d8a pipeline, fc5d03b drop_reason, 52ff22b CUDA wheels, 100273b DLL preload, 70cade1 review r1 fixes (was 0f05846 before rebase); the rest are docs. Reviewed range r1: `bc95100..a12177c`. |
+| **Review** | [r1](../reviews/001-scaffold-and-face-embeddings-r1.md): Go to QA; findings 1–8 fixed in 70cade1 |
+| **E2E slot** | held 2026-11-30 for QA, released at QA passed |
 
 ## Summary
 
@@ -101,16 +101,16 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 
 ## QA results
 
-**Commit tested:** c17182b (code; later commits are docs only)
+**Commit tested:** code as of 70cade1 (c17182b before the final rebase; later commits are docs only). Gates re-run on the final commit.
 **Automated gates:** lint ✔ · format ✔ · type-check ✔ · test ✔ (64 passed; -m slow 1 passed) · build n.a.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | Full run on GPU in progress (run 2 after the Q8 interrupt). |
-| Q2 | Not run yet | After Q1. |
-| Q3 | Not run yet | After Q1. |
-| Q4 | Not run yet | After Q1, on an idle GPU. |
-| Q5 | Not run yet | After Q1. |
+| Q1 | Passed | Full manifest on GPU (all three sessions CUDAExecutionProvider): `Done: cached 292, skipped 8, failed 0; median kept-frame ratio 100.0%` (8 skipped = cached before the Q8 kill). 300 files, 154,058 frames, drops no_face 9 / low_score 153 / pose 8,022; ~64 min compute incl. other QA jobs running alongside. |
+| Q2 | Passed | All 300 files pass `cache.read()` validation; keys/dtypes as §4 (e.g. original/006: embeddings float32 (296, 512), model_sha256 <U64); max \|‖e‖−1\| 8.9e-9; frame_idx strictly increasing; spec_version 1 and pinned model hash in every file. |
+| Q3 | Passed | Re-run: `cached 0, skipped 300, failed 0` in 2.8 s wall time. |
+| Q4 | Passed | Idle GPU (3 %, 28 W, no other GPU app): pair 006 GPU vs `--cpu`: identical kept frames, min cosine 0.999981 (< 1e-3 apart). Speed GPU 21 ms/frame (006_002: 310 frames in 6.5 s) vs CPU 146 ms/frame (45.3 s). With `CUDA_VISIBLE_DEVICES=-1`: onnxruntime EP-error banner, then `Notice: CUDA provider unavailable, falling back to CPU (slower).`, provider CPU, run completes. |
+| Q5 | Passed | spec_version of original/006 set to 0: re-run printed only `original/006: kept 296/310` and `cached 1, skipped 299`; file back to spec_version 1. |
 | Q6 | Passed | Generated 60-frame mp4 with a moving disc: cache written with N = 0, drop_counts [60, 0, 0]. |
 | Q7 | Passed | Copies of original/006.mp4 cut at 50 % (start removed) and at 60 % (end removed) both listed FAILED (VideoError), run continued. The file keeps `moov` at the end (offset 860274 of 864749), so both cuts lose it and neither decodes partly; copies deleted afterwards. |
 | Q8 | Passed | Run 1 hard-killed (Stop-Process, harsher than Ctrl+C) during video 9: 8 .npz, no .tmp left. Run 2 printed `skipped (cached)` for exactly those 8 and redid video 9. |
@@ -124,3 +124,4 @@ QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
+| — | none | — | No scenario failed. Observations: (a) 4 videos keep < 50 frames (original/225, original/826, original/854, Deepfakes/854_747); plan 002 reports them under R5. (b) On CPU fallback onnxruntime prints its own multi-line EP-error banner before the project notice; cosmetic, not changed. | — | no |
