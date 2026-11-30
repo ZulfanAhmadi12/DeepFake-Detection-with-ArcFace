@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Fixing done (review r1: all 8 findings fixed in 0f05846), ready for QA — implementer: Claude (Opus), branch `claude/plan-001-scaffold-and-face-embeddings`, base `develop` @ 554c482 |
+| **Status** | QA (review r1 findings 1–8 fixed in 0f05846) — implementer: Claude (Opus), branch `claude/plan-001-scaffold-and-face-embeddings`, base `develop` @ 554c482 |
 | **References** | requirements R1, R2, R3, R13 (`docs/product/requirements.md`); ADR-001; contract `docs/engineering/feature-spec.md` §§1, 2, 4, 6 |
 | **Prerequisites** | none |
 | **Implementation commits** | `554c482..0f05846` (after rebase onto the review commit): b50862f, cfc5d3f, 3a9a80e, fc4a324, dbf1329, a91fb43; review fixes 0f05846. Reviewed range r1: `bc95100..a12177c` (same changes before the rebase). |
 | **Review** | [r1](../reviews/001-scaffold-and-face-embeddings-r1.md): Go to QA; findings 1–8 fixed in 0f05846 |
-| **E2E slot** | not taken yet; QA starts when the user runs `/dev-nika-workflow:qa 001` |
+| **E2E slot** | held by plan 001 QA since 2026-11-30 |
 
 ## Summary
 

@@ -15,7 +15,7 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## E2E slot
 
-- Held by: none
+- Held by: plan 001 QA (implementer session, branch `claude/plan-001-scaffold-and-face-embeddings`), since 2026-11-30
 - Queue: none
 
 ## Needs manual verification
