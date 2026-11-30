@@ -28,8 +28,10 @@ uv run python -m deepfake_detector.extract --manifest data/ff-c23/manifest.csv
   interrupted run (Ctrl+C) continues where it stopped. Files are written under a temporary name and
   renamed, so a half-written file is never reused.
 - **GPU.** onnxruntime's CUDA provider is used when it can load; otherwise extraction falls back to
-  CPU with a notice. `onnxruntime-gpu` 1.32 needs the CUDA 13 runtime, cuBLAS and cuDNN 9 DLLs;
-  without them it runs on CPU at roughly 150 ms per frame (about 6 hours for the 300 FF++ videos).
+  CPU with a notice (`--cpu` forces CPU). No system CUDA install is needed: the CUDA 13 and cuDNN 9
+  DLLs come from NVIDIA's pip wheels (`onnxruntime-gpu[cuda,cudnn]`, about 1.2 GB) and are loaded
+  with `onnxruntime.preload_dlls()`. If PyPI is slow, the same files (same SHA-256 as `uv.lock`)
+  are on `https://pypi.nvidia.com`; see `docs/status/LESSONS_LEARNED.md`.
 - **Privacy.** `data/`, `models/` and `samples/` are gitignored. Output lists dataset video IDs and
   counts only; no frames or face crops are written to disk.
 

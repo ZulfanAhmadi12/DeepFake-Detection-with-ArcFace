@@ -58,6 +58,19 @@ def available_providers() -> list[str]:
     return [str(p) for p in onnxruntime.get_available_providers()]
 
 
+def preload_cuda_dlls() -> None:
+    """Load the CUDA 13 / cuDNN 9 DLLs from the nvidia-* pip wheels before any session exists.
+
+    No system CUDA install is needed (ADR-001 Amendment 1). Failures are left to onnxruntime,
+    which then falls back to CPU.
+    """
+    import onnxruntime
+
+    preload = getattr(onnxruntime, "preload_dlls", None)
+    if callable(preload):
+        preload()
+
+
 def choose_providers(available: list[str], prefer_gpu: bool) -> list[str]:
     """CUDA first with CPU fallback when CUDA is offered and wanted, otherwise CPU only."""
     return [CUDA, CPU] if prefer_gpu and CUDA in available else [CPU]
@@ -70,6 +83,8 @@ class FaceModel:
         from insightface.app import FaceAnalysis
 
         requested = choose_providers(available_providers(), prefer_gpu)
+        if CUDA in requested:
+            preload_cuda_dlls()
         app: Any = FaceAnalysis(name=str(pack_dir), allowed_modules=_MODULES, providers=requested)
         app.prepare(ctx_id=0, det_thresh=DET_THRESH, det_size=DET_SIZE)
         self._det: Any = app.models["detection"]
