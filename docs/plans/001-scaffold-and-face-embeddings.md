@@ -32,7 +32,7 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 4. Kept embeddings are L2-normalised float32 and cached in the format of feature-spec §4; a cache whose `spec_version` or `model_sha256` differs is recomputed, a matching one is skipped (R2).
 5. `uv run python -m deepfake_detector.extract --manifest data/ff-c23/manifest.csv` processes all 300 videos, prints progress, continues past failures, and ends with counts: cached, skipped, failed (with IDs), and median kept-frame ratio (R3).
 6. onnxruntime uses the CUDA provider when available and falls back to CPU with a one-line notice; the chosen provider is printed at start. On this machine (RTX 5070 Ti) the CUDA provider must actually load, using NVIDIA's CUDA 13 / cuDNN 9 pip wheels as project dependencies (no system CUDA install), per ADR-001 Amendment 1 (P2).
-7. The function `drop_reason()` in `src/deepfake_detector/filters.py` is left as `TODO(human)` for the user, with complete unit tests that fail until it is written (R13). QA starts only after the user has written it.
+7. The function `drop_reason()` in `src/deepfake_detector/filters.py` passes all tests in `tests/test_filters.py`. Changed by the user 2026-11-30 (R13): the implementer writes it; it is on the user's "Study later" list.
 8. Nothing listed in Non-negotiable rules 1, 2, 5 is violated: no network calls except the weight download, nothing under `data/`, `models/` or any video/npz/onnx committed, no face crops written to disk.
 
 **Edge cases:** video with no face at all (all frames `no_face`, cache written with N = 0) · unreadable or corrupt video (listed as failed, run continues) · frame with several faces (largest chosen) · interrupted run (re-run resumes via cache skip) · weights missing or hash mismatch (clear error, no extraction) · no GPU / CUDA provider unavailable (CPU fallback). Draft/inactive items and access revocation: not applicable (single local user).
@@ -49,7 +49,7 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
   - `weights.py` — download, SHA-256 verify, unzip; pinned constant `BUFFALO_L_SHA256`.
   - `video.py` — frame iterator (feature-spec §1).
   - `faces.py` — InsightFace `FaceAnalysis` wrapper: provider selection, largest face, returns score, pose, normed embedding.
-  - `filters.py` — `drop_reason(face) -> str | None` (**TODO(human)**) and thresholds as named constants from feature-spec §2.
+  - `filters.py` — `drop_reason(face) -> str | None` and thresholds as named constants from feature-spec §2.
   - `cache.py` — write/read/validate the `.npz` format (§4).
   - `extract.py` — CLI over the manifest.
 - `tests/`: `test_filters.py` (synthetic faces/poses, every threshold boundary and reason order), `test_cache.py` (round-trip, version/sha mismatch → stale), `test_video.py` (a tiny synthetic video generated in a temp dir with OpenCV). Tests needing the face model are `@pytest.mark.slow` and skipped by default.
@@ -69,7 +69,7 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 - [ ] T2 `weights.py` with download, hash check and pinned constant; report hash as P1
 - [ ] T3 `video.py` and its test
 - [ ] T4 `faces.py` with provider selection and largest-face choice
-- [ ] T5 `filters.py` constants + tests; leave `drop_reason()` as TODO(human) and tell the user
+- [ ] T5 `filters.py` constants + tests + `drop_reason()` (implementer writes it, R13 as changed 2026-11-30)
 - [ ] T6 `cache.py` and its test
 - [ ] T7 `extract.py` CLI with resume and summary
 - [ ] T8 README "Setup and extraction"
@@ -89,7 +89,7 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 | Q9 | Negative & security | weights archive altered by one byte | run extract | refuses with hash-mismatch error, no extraction |
 | Q10 | Negative & security | after Q1 | `git status --short`, `git ls-files` | no files under data/, models/, no .npz/.onnx/.mp4 tracked |
 | Q11 | Negative & security | after Q1 | search the run log | no network calls besides the weight URL; no face images written anywhere |
-| Q12 🔑 | Normal | user has written `drop_reason()` | `uv run pytest tests/test_filters.py` | all filter tests pass |
+| Q12 | Normal | `drop_reason()` written | `uv run pytest tests/test_filters.py` | all filter tests pass |
 
 ## Open questions
 

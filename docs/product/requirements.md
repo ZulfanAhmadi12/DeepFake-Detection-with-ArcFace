@@ -31,7 +31,7 @@
 
 ### Learning
 
-- **R13 User-written functions.** Each plan names one or two key functions the user writes themselves (marked `TODO(human)` with failing tests ready). The implementer does not fill them in; the plan's QA waits for them.
+- **R13 Study list (changed by the user 2026-11-30).** The user will learn the code after the app is finished, so implementers write all code, including the functions earlier marked for the user; no plan waits for user-written code. Each plan instead names one or two key functions under "Study later" for the user's walkthrough at the end.
 
 ## Notes
 
