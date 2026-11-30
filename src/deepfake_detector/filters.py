@@ -35,6 +35,14 @@ def drop_reason(face: FaceObservation | None) -> str | None:
 
     ``face`` is ``None`` when no face was detected in the frame.
     """
-    # TODO(human): implement the three checks of feature-spec §2, in order, using the constants
-    # above. Run `uv run pytest tests/test_filters.py` until it passes.
-    raise NotImplementedError("drop_reason() is left for the user to write (plan 001, R13)")
+    if face is None:
+        return NO_FACE
+    if face.det_score < MIN_DET_SCORE:
+        return LOW_SCORE
+    if (
+        abs(face.pitch) > MAX_ABS_PITCH
+        or abs(face.yaw) > MAX_ABS_YAW
+        or abs(face.roll) > MAX_ABS_ROLL
+    ):
+        return POSE
+    return None
