@@ -101,12 +101,24 @@ Face detection finds a box and landmarks; head pose (pitch/yaw/roll) says how fa
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** c17182b (code; later commits are docs only)
+**Automated gates:** lint ✔ · format ✔ · type-check ✔ · test ✔ (64 passed; -m slow 1 passed) · build n.a.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Not run yet | Full run on GPU in progress (run 2 after the Q8 interrupt). |
+| Q2 | Not run yet | After Q1. |
+| Q3 | Not run yet | After Q1. |
+| Q4 | Not run yet | After Q1, on an idle GPU. |
+| Q5 | Not run yet | After Q1. |
+| Q6 | Passed | Generated 60-frame mp4 with a moving disc: cache written with N = 0, drop_counts [60, 0, 0]. |
+| Q7 | Passed | Copies of original/006.mp4 cut at 50 % (start removed) and at 60 % (end removed) both listed FAILED (VideoError), run continued. The file keeps `moov` at the end (offset 860274 of 864749), so both cuts lose it and neither decodes partly; copies deleted afterwards. |
+| Q8 | Passed | Run 1 hard-killed (Stop-Process, harsher than Ctrl+C) during video 9: 8 .npz, no .tmp left. Run 2 printed `skipped (cached)` for exactly those 8 and redid video 9. |
+| Q9 | Passed | Copy of models/ with one byte flipped in buffalo_l.zip: `hash mismatch`, nothing extracted. Copy with an extra `a_extra.onnx` in buffalo_l/ (review note, finding 2): `holds .onnx files not in the archive`, nothing extracted. |
+| Q10 | Passed | `git status --short` clean in worktree and main checkout; `git ls-files` has 0 paths under data/, models/, samples/ and 0 .npz/.onnx/.mp4; data/embeddings ignored by .gitignore:7. |
+| Q11 | Passed | Extraction process sampled 6× over 60 s with Get-NetTCPConnection / Get-NetUDPEndpoint: 0 sockets. No .jpg/.png/.bmp created in the project during the run. Log lines hold only subset/ID, counts and times. |
+| Q12 | Passed | `uv run pytest tests/test_filters.py`: 17 passed (drop_reason() written by the implementer, R13 as changed). |
+| AC1 | Passed | Fresh `git clone` of the branch in a scratch folder: `uv sync --locked` completed; ruff, format, mypy, pytest (64) clean; CUDA provider available. The 7 nvidia-* wheels were installed from SHA-256-verified local copies (LESSONS_LEARNED procedure) because PyPI is throttled on this connection. |
 
 QA findings:
 
