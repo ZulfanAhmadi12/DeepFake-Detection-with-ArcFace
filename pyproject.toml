@@ -7,7 +7,7 @@ requires-python = ">=3.11,<3.12"
 dependencies = [
     "insightface>=2.1,<2.2",
     "numpy>=2.4.6",
-    "onnxruntime-gpu>=1.32.0",
+    "onnxruntime-gpu[cuda,cudnn]>=1.32.0,<1.33",
     "opencv-python-headless>=5.1.0.95",
 ]
 
@@ -47,6 +47,8 @@ addopts = "-m 'not slow'"
 markers = ["slow: needs the face model or a GPU; run with -m slow"]
 
 [tool.uv]
+# The target machine is Windows x64; resolve NVIDIA wheels to versions published for it.
+required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
 # insightface depends on the CPU-only `onnxruntime` and the GUI `opencv-python`. Both install the
 # same import names as `onnxruntime-gpu` and `opencv-python-headless` and would shadow them, so
 # they are excluded here (the marker is never true).
