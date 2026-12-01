@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA |
+| **Status** | QA passed |
 | **References** | requirements R4, R5, R7 (dataset length statistics), R13; contract `docs/engineering/feature-spec.md` §§2 (`MIN_VALID_FRAMES`), 3, 4, 7 |
 | **Prerequisites** | plan 001 at QA passed **and merged into develop** (cache format, `cache.py`, the 300 cache files in `data/embeddings/`) |
 | **Implementation commits** | Branch `claude/plan-002-similarity-features-and-figures`: implementation `a8e29df..3322bef` (rebased from the reviewed `2238348`, same content), then the review r1 fix commit directly on top (`fix(002): review r1 findings 1-5`) |
 | **Review** | [r1](../reviews/002-similarity-features-and-figures-r1.md): Go to QA; findings 1–5 fixed |
-| **E2E slot** | taken by plan 002 QA, 2026-12-01 |
+| **E2E slot** | released 2026-12-01 |
 
 ## Summary
 
@@ -111,9 +111,10 @@ The pairwise similarities of one video form a distribution. Mean and variance gi
 | Q9 | Passed | Non-unit row → stderr names Deepfakes/102_202 only (no path), row missing_cache, run continued. |
 | Q10 | Passed | `git status`: clean; `git ls-files data reports`: 0; both ignored. |
 | Q11 | Passed | reports/ holds 6 PNG + 6 CSV of aggregates; no absolute paths, user names or video/cache file names in CSVs or console output. |
-| Q12 🔑 | Needs manual verification | User judges F1/F2 readability for the report (also the review's note on F1's shared y-axis). |
+| Q12 🔑 | Passed (user-confirmed) | User 2026-12-01: F1 and F2 readable and usable for the report, incl. F1's shared y-axis; default pairs kept (`--pairs` picks others, e.g. 025 with its bimodal fake). |
 
 QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
+| — | — | — | none | — | — |

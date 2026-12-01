@@ -19,3 +19,5 @@ Durable lessons only.
 
 - `np.var` of a constant float64 sample is not always exactly 0 (e.g. twenty copies of 0.8 give ~1e-33, because the computed mean differs from 0.8 in the last bit). Test "all values equal" when the contract means mathematical variance 0; constant float32-derived similarities (identical embeddings) do give an exact 0.
 - On Windows, `Path.read_text()` / `write_text()` without `encoding=` use cp1252: writing `ᵀ` raises mid-write and leaves a truncated file. Pass `encoding="utf-8"` (and an explicit `newline=`) in every helper script that edits repo files.
+- QA in a worktree writes `data/features/` and `reports/` into that worktree (gitignored), not into the main checkout. After merging, rerun `featurize` and `figures` in the main checkout before a later plan reads those outputs.
+- The largest fake-minus-real variance difference picks pairs whose fakes have a long low-similarity tail. A fake with a clear second bump (e.g. pair 025) can show the paper's Figure 2 effect better, so look through several pairs with `--pairs` before choosing report figures.
