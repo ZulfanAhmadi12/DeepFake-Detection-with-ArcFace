@@ -33,13 +33,13 @@ User decisions 2026-12-01: limit 200 MB and 6,000 decoded frames (longer videos 
 3. **Frame limit.** Decoding stops and the video is refused as soon as frame 6,001 is decoded (`MAX_FRAMES = 6000`); the container's frame count is not trusted.
 4. **Model (feature-spec §5).** The model is loaded once per server with `training.load_model()` (refusal paths unchanged) and cached with `st.cache_resource`, as is the face model (GPU when available, CPU fallback with the notice from `faces.describe_providers`). Probability = `predict_booster` on the 9 features.
 5. **Progress (R9).** A progress bar and step text: "Reading video…", "Finding faces (frame N of M)…", "Comparing frames…", "Scoring…". Updates at most every 25 frames.
-6. **Result (R10; rule 4).** Shown exactly as in § Copy: the probability as a whole percent, a plain-words lean from fixed bands (below 35 % "leans towards real", 35–65 % "uncertain", above 65 % "leans towards deepfake"; planner choice, constants in code), never the words FAKE or REAL alone. The bands are for wording only; the model's 0.5 threshold is not shown.
+6. **Result (R10; rule 4).** Shown exactly as in § Copy: the probability as a whole percent, a plain-words lean from fixed bands (below 35 % "leans towards real", 35–65 % "uncertain", above 65 % "leans towards deepfake"; planner choice, constants in code), never the words FAKE or REAL alone. The bands apply to the shown whole percent (so a shown "35 %" is "uncertain"; P2). The bands are for wording only; the model's 0.5 threshold is not shown.
 7. **Caveats (R10).** Always: the frame breakdown (decoded, kept, dropped per reason `no_face` / `low_score` / `pose`), video length in seconds, the training-data caveat with the training video count (sum of the meta's `n_train`) and the CV accuracy from its `cv_summary`, and "only the largest face per frame is analysed". When kept frames < 2,000: the short-video caveat with the paper's 500- and 4000-frame accuracies read from `train.PAPER_TABLE1` (move the constant to a shared module if needed, no copy). When more than half of the decoded frames are dropped: the dropped-frames warning. No number in caveats is typed by hand.
 8. **Explanation (R11).** (a) Histogram of this video's pairwise similarities, (b) the 9 feature values next to the training distribution, (c) a table view of (b). Specs in § Charts.
 9. **Errors.** Each case shows the § Copy error text and no result: unreadable file (`VideoError`), too long (criterion 3), fewer than 50 kept frames, `degenerate_distribution`, model or weights missing or refused. After any error the app is usable for the next upload.
 10. **Temporary data (R12; rules 1, 5).** The temp directory is removed in a `finally` path after success, error and Stop, with the `VideoCapture` released first (Windows file lock). After the result is shown, the uploader is reset (new widget key) so Streamlit drops its in-memory copy. Frames, embeddings and similarities are not kept in `st.session_state`; only the result numbers and the histogram counts are.
 11. **Download (R12).** A "Download results" button gives `deepfake-analysis.json` with: `p_deepfake`, `lean`, `frames` (decoded, kept, dropped per reason), `duration_s`, the 9 features by name, `model` (`spec_version`, `trained_at`, `model_sha256`), `app_version`. No file name, path, frames or embeddings. Nothing is written server-side.
-12. **Local only (rules 1, 5).** `.streamlit/config.toml`: `server.address = "localhost"`, `server.headless = true`, `browser.gatherUsageStats = false`, `server.maxUploadSize = 200`, `theme.base = "light"`. The app makes no network requests at runtime; logs and error messages hold no file names, paths, frames or embeddings (exceptions are caught and shown with § Copy text; tracebacks are not shown in the UI: `client.showErrorDetails = false`).
+12. **Local only (rules 1, 5).** `.streamlit/config.toml`: `server.address = "localhost"`, `server.headless = true`, `browser.gatherUsageStats = false`, `server.maxUploadSize = 200`, `theme.base = "light"`. The app makes no network requests at runtime; logs and error messages hold no file names, paths, frames or embeddings (exceptions are caught and shown with § Copy text; tracebacks are not shown in the UI: `client.showErrorDetails = "none"`, P1).
 13. **Study later (R13):** the shared per-video analysis function and the result/lean function are named in the README's "Study later" list.
 
 **Edge cases:** file with a wrong extension or not a video (unreadable error) · zero-byte file · video with no face at all · face only in profile (pose drops → too few frames) · exactly 50 kept frames (analysed) · exactly 6,000 frames (analysed) and 6,001 (refused) · two people on screen (largest face; caveat) · still image saved as video (degenerate) · Stop or browser closed mid-analysis (temp removed) · GPU unavailable (CPU fallback notice) · model or feature table missing (error / reference hidden). Draft/inactive items and access revocation: not applicable (single local user, no accounts).
@@ -80,6 +80,9 @@ Written with `design:ux-copy`. Terms used consistently: "video", "frames", "usab
 | Error: model refused | The saved detector doesn't match this version of the app. Run `uv run python -m deepfake_detector.train` again, then reload this page. |
 | Notice: CPU | No GPU found, so the analysis runs on the processor and will take longer. |
 | Reference hidden | Training comparison not shown: the training feature table is missing or doesn't match the model. |
+| Histogram note (P3) | {n} frame pairs with a similarity below 0.4 are counted but not drawn. |
+| Notice: temp copy not deleted (P4) | A temporary copy of your video couldn't be deleted. It will be removed the next time the app starts. |
+| Error: face model failed to start (P4) | The face model couldn't start. Restart the app; if it keeps happening, run `uv run python -m deepfake_detector.weights verify`. |
 
 ## Charts
 
@@ -145,6 +148,10 @@ Test videos: only FF++ C23 files from `data/ff-c23/` (config § Test data); neve
 
 | # | Question (implementer) | Answer (planner with the user) |
 |---|---|---|
+| P1 | Review r1 finding 6a: `showErrorDetails = false` is deprecated and means "stacktrace" in Streamlit 1.67 | Use `"none"` (criterion 12 updated). User 2026-12-01. |
+| P2 | Review r1 finding 6b: lean bands on raw p or on the shown percent? | On the shown whole percent, so the words always match the number on screen (criterion 6 updated; tests use shown-percent edges 34/35/65/66). User 2026-12-01. |
+| P3 | Review r1 finding 6c: wording of the below-0.4 histogram note | The implementer's text, added to § Copy. User 2026-12-01. |
+| P4 | Review r1 findings 2 and 3: new texts for a failed temp cleanup and a face model that fails to start | Added to § Copy as approved by the user 2026-12-01. Stale `deepfake-check-*` temp folders are deleted at app start, so the notice's promise holds. |
 
 ## QA results
 
