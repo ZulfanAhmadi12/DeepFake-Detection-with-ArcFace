@@ -95,12 +95,23 @@ The pairwise similarities of one video form a distribution. Mean and variance gi
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** `e6a1a72` (code; rebased on develop `47a77dd`), 2026-12-01. Real data: manifest and caches of the main checkout, outputs in the QA worktree's gitignored `data/features/` and `reports/`.
+**Automated gates:** lint ✔ · format ✔ · type-check ✔ · test ✔ (101 passed, 1 slow deselected) · build n.a.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Passed | 300 rows in 13 s; ok 296, not_enough_frames 4 (original/225, 826, 854, Deepfakes/854_747, as plan 001 found); median n_valid 445.5 real / 451 fake, total_frames 473.5 both; no nan/inf cell (review note). |
+| Q2 | Passed | original/006, Deepfakes/006_002, original/867 (N = 1428, 1,018,878 pairs) recomputed from the raw .npz with numpy/scipy outside the package: bit-identical, n_pairs = N(N−1)/2. |
+| Q3 | Passed | F1 (default pairs 281, 370), F2, F3 PNG + CSV in reports/figures/; checked each PNG: titles, axis units, legend, no overlaps. |
+| Q4 | Passed | Second featurize run: byte-identical CSV (same SHA-256). |
+| Q5 | Passed | `--pairs 006,025` → F1 shows those pairs; `854,006` and `006,006` give clear errors, exit 1. |
+| Q6 | Passed | Synthetic N = 30 cache → not_enough_frames, features empty. |
+| Q7 | Passed | Synthetic identical embeddings → degenerate_distribution. |
+| Q8 | Passed | Deleted cache → missing_cache, run completed. |
+| Q9 | Passed | Non-unit row → stderr names Deepfakes/102_202 only (no path), row missing_cache, run continued. |
+| Q10 | Passed | `git status`: clean; `git ls-files data reports`: 0; both ignored. |
+| Q11 | Passed | reports/ holds 6 PNG + 6 CSV of aggregates; no absolute paths, user names or video/cache file names in CSVs or console output. |
+| Q12 🔑 | Needs manual verification | User judges F1/F2 readability for the report (also the review's note on F1's shared y-axis). |
 
 QA findings:
 

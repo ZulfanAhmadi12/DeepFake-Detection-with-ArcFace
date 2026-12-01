@@ -20,4 +20,4 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Needs manual verification
 
-- none
+- Plan 002 Q12: the user looks at F1 and F2 in the QA worktree's `reports/figures/` and confirms they are readable and usable for the report (incl. F1's shared y-axis).
