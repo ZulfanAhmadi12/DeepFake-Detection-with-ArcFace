@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review |
+| **Status** | QA |
 | **References** | requirements R6, R7, R8, R13; contract `docs/engineering/feature-spec.md` §§3, 5, 7; paper Methods § Classification and Results § Feature Importance (`docs/papers/norman-farid-2026-deepfake-biometric-anomalies.md`) |
 | **Prerequisites** | plan 002 at QA passed **and merged into develop** (feature table `data/features/features_v1.csv`) |
-| **Implementation commits** | Branch `claude/plan-003-grouped-cv-training-and-results`: `c52aeff..HEAD` (one commit, `feat(003): …`) |
-| **Review** | (link to `docs/reviews/003-grouped-cv-training-and-results-r1.md`) |
-| **E2E slot** | not taken by implementation (CPU only, no dev server); QA takes it for T6 |
+| **Implementation commits** | Branch `claude/plan-003-grouped-cv-training-and-results`: implementation `67b92cd..1414d57` (rebased from the reviewed `c52aeff..9e18c8a`, same content), then the review r1 fix commit directly on top (`fix(003): review r1 findings 1-4`) |
+| **Review** | [r1](../reviews/003-grouped-cv-training-and-results-r1.md): Go to QA; findings 1-4 fixed |
+| **E2E slot** | taken by plan 003 QA, 2026-12-01 |
 
 ## Summary
 

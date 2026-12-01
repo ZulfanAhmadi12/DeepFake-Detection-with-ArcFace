@@ -40,16 +40,46 @@ def test_subsample_rejects_bad_fraction(bad: float) -> None:
 def test_learning_curve_runs_and_summary(data: training.TrainingData) -> None:
     folds = training.outer_folds(data.labels, data.groups)
     runs = studies.learning_curve(data, folds, fractions=(0.5, 1.0), seeds=(0, 1))
-    assert len(runs) == training.N_SPLITS * 2 * 2
+    # Two draws per fold below 100 %; one run per fold at 100 % (every draw is the same model).
+    assert len(runs) == training.N_SPLITS * 2 + training.N_SPLITS
     points = studies.summarise_curve(runs)
     assert [p.fraction for p in points] == [0.5, 1.0]
     assert points[0].n_train_mean < points[1].n_train_mean
-    assert all(p.n_runs == 10 for p in points)
-    # 100 % of the groups is the outer training fold itself, for every seed.
+    assert [p.n_runs for p in points] == [10, 5]
+    assert all(p.n_folds == training.N_SPLITS for p in points)
+    # 100 % of the groups is the outer training fold itself.
     full = [r for r in runs if r.fraction == 1.0]
     for r in full:
         assert r.n_train == int(np.count_nonzero(folds != r.fold))
     assert points[1].accuracy_mean > 0.9
+
+
+def test_full_share_point_equals_the_cv_summary(tmp_path: Path) -> None:
+    # Review 003-r1 finding 1: the 100 % point must equal the CV table, mean and std.
+    # A noisy table so the fold accuracies differ and the std is not zero.
+    noisy = training.load_table(write_feature_table(tmp_path / "n.csv", 40, shift=1.0), SHA)
+    folds = training.outer_folds(noisy.labels, noisy.groups)
+    summary = training.cross_validate(noisy, fold_of_row=folds).summary()
+    runs = studies.learning_curve(noisy, folds, fractions=(1.0,), seeds=(0, 1, 2))
+    (point,) = studies.summarise_curve(runs)
+    assert summary["accuracy"]["std"] > 0
+    assert point.accuracy_mean == pytest.approx(summary["accuracy"]["mean"], abs=1e-12)
+    assert point.accuracy_std == pytest.approx(summary["accuracy"]["std"], abs=1e-12)
+    assert point.f1_mean == pytest.approx(summary["f1"]["mean"], abs=1e-12)
+    assert point.f1_std == pytest.approx(summary["f1"]["std"], abs=1e-12)
+
+
+def test_band_is_std_over_per_fold_means() -> None:
+    # Draws are averaged within a fold before the std over folds is taken.
+    runs = [
+        studies.CurveRun(k, 0.5, seed, 10, acc, acc)
+        for k, accs in enumerate([(0.6, 0.8), (0.7, 0.7), (0.9, 0.5)])
+        for seed, acc in enumerate(accs)
+    ]
+    (point,) = studies.summarise_curve(runs)
+    assert point.accuracy_mean == pytest.approx(0.7)
+    assert point.accuracy_std == pytest.approx(0.0)  # every fold mean is 0.7
+    assert (point.n_runs, point.n_folds) == (6, 3)
 
 
 def test_all_subsets_counts() -> None:

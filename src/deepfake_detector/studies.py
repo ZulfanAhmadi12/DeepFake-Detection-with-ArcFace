@@ -65,13 +65,17 @@ def learning_curve(
     seeds: Sequence[int] = CURVE_SEEDS,
 ) -> list[CurveRun]:
     """Per outer fold, fraction and seed: train on that share of the fold's training groups
-    (early stopping as in the main CV) and score on the fold's full test set (AC 6)."""
+    (early stopping as in the main CV) and score on the fold's full test set (AC 6).
+
+    At fraction 1.0 every draw is the whole training fold, i.e. the same model, so it runs once
+    per fold (seed recorded as the first seed); that run equals the main CV's fold model.
+    """
     runs: list[CurveRun] = []
     for k in range(N_SPLITS):
         train = np.flatnonzero(fold_of_row != k)
         test = np.flatnonzero(fold_of_row == k)
         for fraction in fractions:
-            for seed in seeds:
+            for seed in seeds[:1] if fraction == 1.0 else seeds:
                 # Seed depends on the fold too, so folds do not share one draw pattern.
                 rows = train[
                     subsample_groups(
@@ -98,17 +102,21 @@ class CurvePoint:
     accuracy_std: float
     f1_mean: float
     f1_std: float
-    n_runs: int
+    n_runs: int  # training runs behind the point (folds x draws)
+    n_folds: int  # the std is taken over this many per-fold means
 
 
 def summarise_curve(runs: Sequence[CurveRun]) -> list[CurvePoint]:
-    """Mean and sample std (ddof = 1) over all folds x seeds of each fraction."""
+    """Per fraction: average the draws within each fold first, then take the mean and the
+    sample std (ddof = 1) over the per-fold means. The band thus shows fold-to-fold spread,
+    on the same footing as the main CV table (the 100 % point equals it exactly)."""
     points: list[CurvePoint] = []
     for fraction in sorted({r.fraction for r in runs}):
         sel = [r for r in runs if r.fraction == fraction]
-        acc = np.array([r.accuracy for r in sel])
-        f1 = np.array([r.f1 for r in sel])
-        ddof = 1 if len(sel) > 1 else 0
+        folds = sorted({r.fold for r in sel})
+        acc = np.array([np.mean([r.accuracy for r in sel if r.fold == k]) for k in folds])
+        f1 = np.array([np.mean([r.f1 for r in sel if r.fold == k]) for k in folds])
+        ddof = 1 if len(folds) > 1 else 0
         points.append(
             CurvePoint(
                 fraction=fraction,
@@ -118,6 +126,7 @@ def summarise_curve(runs: Sequence[CurveRun]) -> list[CurvePoint]:
                 f1_mean=float(f1.mean()),
                 f1_std=float(f1.std(ddof=ddof)),
                 n_runs=len(sel),
+                n_folds=len(folds),
             )
         )
     return points

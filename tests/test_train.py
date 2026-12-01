@@ -90,6 +90,13 @@ def test_report_numbers_come_from_the_csvs(run: Path) -> None:
     assert "| `not_enough_frames` | 2 |" in report
     assert "closest to the paper's 500-frame row" in report
     assert "**Reading: " in report
+    # Review 003-r1 findings 2 and 4: settings and paper lengths come from the constants.
+    assert f"seed {training.SEED})" in report
+    assert f"early stopping ({training.EARLY_STOPPING_ROUNDS} rounds)" in report
+    assert "20-100 % of its training groups" in report
+    assert "at most -1 as falling" in report
+    assert "89.5 % accuracy at 500 frames and 96.2 % at 4000 frames" in report
+    assert "~2000" not in report
     subsets = read(run / "results" / train.F_SUBSETS)
     assert len(subsets) == 7
     top = subsets[0]["features"].replace(";", ", ")
@@ -103,7 +110,13 @@ def test_report_numbers_come_from_the_csvs(run: Path) -> None:
 def test_figure_csvs(run: Path) -> None:
     curve = read(run / "figures" / f"{train.F4}.csv")
     assert [float(r["fraction"]) for r in curve] == [0.2, 0.4, 0.6, 0.8, 1.0]
-    assert all(int(r["n_runs"]) == 25 for r in curve)
+    assert [int(r["n_runs"]) for r in curve] == [25, 25, 25, 25, 5]
+    assert all(int(r["n_folds"]) == 5 for r in curve)
+    # Review 003-r1 finding 1: the 100 % point equals the CV table.
+    summary = {r["metric"]: r for r in read(run / "results" / train.F_CV_SUMMARY)}
+    for metric in ("accuracy", "f1"):
+        assert curve[-1][f"{metric}_mean"] == summary[metric]["mean"]
+        assert curve[-1][f"{metric}_std"] == summary[metric]["std"]
     importance = read(run / "figures" / f"{train.F5}.csv")
     assert len(importance) == 9
     shares = [float(r["gain_share"]) for r in importance]

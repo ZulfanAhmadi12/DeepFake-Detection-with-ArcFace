@@ -310,7 +310,8 @@ def figure_learning_curve(curve: Sequence[studies.CurvePoint], out: Path) -> Non
         top = max(100.0, 100 * PAPER_TABLE1[-1][1] + 3)
         axes[0].set_ylim(max(0.0, min(lows) - 5), top)
         fig.suptitle(
-            "Learning curve: grouped 5-fold CV, 5 subsamples per fold and size",
+            f"Learning curve: grouped {training.N_SPLITS}-fold CV, {len(studies.CURVE_SEEDS)} "
+            "subsamples per fold and size below 100 %; band = ± 1 std over folds",
             x=0.01,
             ha="left",
             fontsize=10,
@@ -318,7 +319,7 @@ def figure_learning_curve(curve: Sequence[studies.CurvePoint], out: Path) -> Non
         fig.legend(
             handles=[
                 Line2D([], [], color=VIOLET, marker="o", markersize=3.5, label="mean"),
-                Patch(facecolor=VIOLET, alpha=0.18, label="± 1 std"),
+                Patch(facecolor=VIOLET, alpha=0.18, label="± 1 std over folds"),
                 Line2D([], [], color=INK_MUTED, linestyle=(0, (4, 3)), label="paper reference"),
             ],
             loc="outside lower center",
@@ -335,6 +336,7 @@ def figure_learning_curve(curve: Sequence[studies.CurvePoint], out: Path) -> Non
             "f1_mean",
             "f1_std",
             "n_runs",
+            "n_folds",
         ],
         (
             [
@@ -345,6 +347,7 @@ def figure_learning_curve(curve: Sequence[studies.CurvePoint], out: Path) -> Non
                 p.f1_mean,
                 p.f1_std,
                 p.n_runs,
+                p.n_folds,
             ]
             for p in curve
         ),
@@ -438,10 +441,11 @@ def write_report(results_dir: Path, figures_dir: Path, models_dir: Path) -> Path
         "",
         "## Cross-validation",
         "",
-        "`StratifiedGroupKFold(5, shuffle, seed 42)`; groups are connected components of the "
-        "identity graph, so an original, its fake and every video sharing a face with them are "
-        "tested together and never trained on. XGBoost uses the paper's settings with early "
-        "stopping (10 rounds) on a grouped ≈ 20 % validation split of each training fold.",
+        f"`StratifiedGroupKFold({training.N_SPLITS}, shuffle, seed {training.SEED})`; groups are "
+        "connected components of the identity graph, so an original, its fake and every video "
+        "sharing a face with them are tested together and never trained on. XGBoost uses the "
+        f"paper's settings with early stopping ({training.EARLY_STOPPING_ROUNDS} rounds) on a "
+        f"grouped ≈ {100 / training.N_SPLITS:.0f} % validation split of each training fold.",
         "",
         "| Metric | Mean ± std |",
         "|---|---:|",
@@ -496,6 +500,10 @@ def write_report(results_dir: Path, figures_dir: Path, models_dir: Path) -> Path
         "",
     ]
 
+    share_low = 100 * float(curve[0]["fraction"])
+    share_high = 100 * float(curve[-1]["fraction"])
+    shortest = min(PAPER_TABLE1, key=lambda row: row[0])
+    longest = max(PAPER_TABLE1, key=lambda row: row[0])
     first, last, before_last = curve[0], curve[-1], curve[-2] if len(curve) > 1 else curve[-1]
     step = 100 * (float(last["accuracy_mean"]) - float(before_last["accuracy_mean"]))
     total = 100 * (float(last["accuracy_mean"]) - float(first["accuracy_mean"]))
@@ -505,9 +513,12 @@ def write_report(results_dir: Path, figures_dir: Path, models_dir: Path) -> Path
         "",
         f"![F4 learning curve]({fig_link}/{F4}.png)",
         "",
-        "Each outer fold trains on 20-100 % of its training groups (whole groups, stratified by "
-        "label, 5 random draws each) and is scored on its full test fold; ± is the sample std "
-        "over all fold x draw runs.",
+        f"Each outer fold trains on {share_low:.0f}-{share_high:.0f} % of its training groups "
+        f"(whole groups, stratified by label; {len(studies.CURVE_SEEDS)} random draws per share "
+        "below 100 %, one run at 100 %, which is the full training fold) and is scored on its "
+        "full test fold. The draws are averaged within each fold first; ± is the sample std "
+        f"(ddof = 1) over the {training.N_SPLITS} per-fold means, so the 100 % row equals the "
+        "cross-validation table.",
         "",
         "| Share of training groups | Training videos (mean) | Accuracy | F1 |",
         "|---:|---:|---:|---:|",
@@ -521,7 +532,7 @@ def write_report(results_dir: Path, figures_dir: Path, models_dir: Path) -> Path
         f"{100 * float(last['fraction']):.0f} %) changes mean accuracy by {step:+.1f} points; "
         f"from {100 * float(first['fraction']):.0f} % to {100 * float(last['fraction']):.0f} % "
         f"it changes by {total:+.1f} points. Rule: a last step of at least +{RISING_PP:g} point "
-        "counts as still rising, at most -1 as falling, otherwise flat.",
+        f"counts as still rising, at most {-RISING_PP:+g} as falling, otherwise flat.",
         "",
         "## Feature combinations (paper Table 3)",
         "",
@@ -562,8 +573,9 @@ def write_report(results_dir: Path, figures_dir: Path, models_dir: Path) -> Path
         "- **One generator, one compression level.** Only FF++ Deepfakes at C23; the model has "
         "never seen other face-swap or lip-sync generators or other compression, and may not "
         "transfer to them.",
-        f"- **Short clips.** The median clip has {median_frames:g} frames, far below the paper's "
-        "best-accuracy length (~2000 frames or more); accuracy is expected to be lower.",
+        f"- **Short clips.** The median clip has {median_frames:g} frames. The paper reports "
+        f"{100 * shortest[1]:.1f} % accuracy at {shortest[0]} frames and {100 * longest[1]:.1f} % "
+        f"at {longest[0]} frames (Table 1), so accuracy is expected to be lower on short clips.",
         f"- **Small dataset.** {used} videos; with about {mean_test:.0f} test videos per fold, "
         "differences of a few points are within noise.",
         "- **ADR-001 deviations.** Face detection and head pose come from InsightFace buffalo_l "
