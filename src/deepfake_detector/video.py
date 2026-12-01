@@ -30,6 +30,8 @@ class Video:
             self._capture.release()
             raise VideoError("cannot open video")
         self.fps = float(self._capture.get(cv2.CAP_PROP_FPS))
+        self.frame_count = max(int(self._capture.get(cv2.CAP_PROP_FRAME_COUNT)), 0)
+        """Frame count stored in the container: for progress only, it can be wrong."""
         self.frames_decoded = 0
 
     def __enter__(self) -> Video:

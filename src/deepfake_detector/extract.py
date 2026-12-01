@@ -17,21 +17,18 @@ import contextlib
 import statistics
 import sys
 import time
-from collections.abc import Callable
 from dataclasses import dataclass, field
 from pathlib import Path
 
 import numpy as np
 
 from . import SPEC_VERSION, cache, weights
-from .faces import FaceModel, FrameResult
+from .analyze import Analyse, scan_frames
+from .faces import FaceModel
 from .filters import DROP_REASONS
 from .manifest import VIDEO_COLUMNS, read_rows, video_ref
-from .video import Frame, Video
 
 DEFAULT_CACHE_DIR = Path("data/embeddings")
-
-Analyse = Callable[[Frame], FrameResult]
 
 
 @dataclass(frozen=True)
@@ -68,33 +65,19 @@ def read_manifest(manifest: Path, cache_dir: Path) -> list[VideoJob]:
 
 
 def extract_video(source: Path, analyse: Analyse, model_sha256: str) -> cache.CacheRecord:
-    """Decode every frame, filter, and collect kept embeddings in frame order."""
-    embeddings: list[np.ndarray] = []
-    frame_idx: list[int] = []
-    pose: list[tuple[float, float, float]] = []
-    det_score: list[float] = []
-    drops = dict.fromkeys(DROP_REASONS, 0)
-    with Video(source) as video:
-        for index, frame in video:
-            result = analyse(frame)
-            if result.reason is not None:
-                drops[result.reason] += 1
-                continue
-            if result.face is None or result.embedding is None:
-                raise RuntimeError("kept frame without face or embedding")
-            embeddings.append(result.embedding)
-            frame_idx.append(index)
-            pose.append((result.face.pitch, result.face.yaw, result.face.roll))
-            det_score.append(result.face.det_score)
-        total, fps = video.frames_decoded, video.fps
+    """Decode every frame, filter, and collect kept embeddings in frame order.
+
+    The per-frame work is :func:`analyze.scan_frames`, the same loop the app uses.
+    """
+    scan = scan_frames(source, analyse)
     return cache.CacheRecord(
-        embeddings=np.array(embeddings, dtype=np.float32).reshape(-1, cache.EMBEDDING_DIM),
-        frame_idx=np.array(frame_idx, dtype=np.int32),
-        pose=np.array(pose, dtype=np.float32).reshape(-1, 3),
-        det_score=np.array(det_score, dtype=np.float32),
-        drop_counts=np.array([drops[r] for r in DROP_REASONS], dtype=np.int32),
-        total_frames=total,
-        fps=fps,
+        embeddings=np.array(scan.embeddings, dtype=np.float32).reshape(-1, cache.EMBEDDING_DIM),
+        frame_idx=np.array(scan.frame_idx, dtype=np.int32),
+        pose=np.array(scan.pose, dtype=np.float32).reshape(-1, 3),
+        det_score=np.array(scan.det_score, dtype=np.float32),
+        drop_counts=np.array([scan.drops[r] for r in DROP_REASONS], dtype=np.int32),
+        total_frames=scan.total_frames,
+        fps=scan.fps,
         spec_version=SPEC_VERSION,
         model_sha256=model_sha256,
     )

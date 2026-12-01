@@ -1,0 +1,184 @@
+"""Deepfake check: the local Streamlit app (plan 004, R9-R12).
+
+Run with ``uv run streamlit run app.py``. UI only: analysis, wording and charts live in
+``deepfake_detector.analyze``, ``result``, ``app_support`` and ``app_text``.
+
+Privacy (Non-negotiable rules 1, 5): the upload is copied into a temporary directory that is
+removed when the analysis ends (success, error or Stop), the uploader is reset afterwards so
+Streamlit drops its copy, and session state keeps only numbers (no frames, embeddings or
+similarities). Errors are shown with fixed texts; no file name or path reaches the page or logs.
+"""
+
+from __future__ import annotations
+
+import json
+from typing import Any
+
+import streamlit as st
+
+from deepfake_detector import analyze, result, weights
+from deepfake_detector import app_support as support
+from deepfake_detector import app_text as text
+from deepfake_detector.analyze import AnalysisResult
+from deepfake_detector.faces import FaceModel
+from deepfake_detector.features import STATUS_NOT_ENOUGH_FRAMES, STATUS_OK
+from deepfake_detector.video import VideoError
+
+RESULT_FILE = "deepfake-analysis.json"
+
+
+class NotReadyError(RuntimeError):
+    """Detector model missing or refused; raised inside the cached loader so that a failure is
+    not cached and a page reload after fixing it works."""
+
+
+@st.cache_resource(show_spinner=False)
+def load_detector() -> support.Detector:
+    detector = support.load_detector()
+    if detector.status != support.MODEL_OK:
+        raise NotReadyError(detector.status)
+    return detector
+
+
+@st.cache_resource(show_spinner=False)
+def load_face_model() -> FaceModel:
+    return FaceModel(weights.DEFAULT_MODELS_DIR)  # WeightsError is not cached either
+
+
+def error(message: str) -> dict[str, Any]:
+    return {"error": message}
+
+
+def run_analysis(upload: Any) -> dict[str, Any]:
+    """Analyse one upload; returns the outcome kept in session state (numbers or an error)."""
+    try:
+        detector = load_detector()
+    except NotReadyError as exc:
+        missing = str(exc) == support.MODEL_MISSING
+        return error(text.ERROR_MODEL_MISSING if missing else text.ERROR_MODEL_REFUSED)
+    try:
+        model = load_face_model()
+    except weights.WeightsError:
+        return error(text.ERROR_WEIGHTS_MISSING)
+    cpu = not support.uses_gpu(model.providers)
+    if cpu:
+        st.info(text.NOTICE_CPU, icon=":material/memory:")
+    bar = st.progress(0.0, text=text.STEP_READING)
+
+    def on_progress(step: str, n: int, m: int) -> None:
+        if step == analyze.STEP_FACES:
+            bar.progress(min(n / m, 1.0), text=text.STEP_FACES.format(n=f"{n:,}", m=f"{m:,}"))
+        elif step == analyze.STEP_COMPARING:
+            bar.progress(1.0, text=text.STEP_COMPARING)
+        else:
+            bar.progress(0.0, text=text.STEP_READING)
+
+    try:
+        upload.seek(0)
+        with support.temporary_video(upload, support.upload_suffix(upload.name)) as path:
+            analysis = analyze.analyze_video(path, model.analyse, on_progress=on_progress)
+    except analyze.TooLongError:
+        return error(text.ERROR_TOO_LONG)
+    except VideoError:
+        return error(text.ERROR_UNREADABLE)
+    except Exception:
+        # A decoder or face-model failure on the video's frames: shown as unreadable, with no
+        # details (they could hold a path). Streamlit's Stop/rerun are BaseException and pass.
+        return error(text.ERROR_UNREADABLE)
+    finally:
+        bar.empty()
+    if analysis.status == STATUS_NOT_ENOUGH_FRAMES:
+        return error(text.ERROR_TOO_FEW.format(kept=f"{analysis.kept:,}"))
+    if analysis.status != STATUS_OK or analysis.values is None:
+        return error(text.ERROR_DEGENERATE)
+    if detector.booster is None:
+        return error(text.ERROR_MODEL_REFUSED)
+    bar = st.progress(1.0, text=text.STEP_SCORING)
+    p = support.predict(detector.booster, analysis.values)
+    bar.empty()
+    return {"analysis": analysis, "p": p, "cpu": cpu}
+
+
+def show_result(analysis: AnalysisResult, p: float, cpu: bool) -> None:
+    meta = load_detector().meta or {}
+    if cpu:
+        st.info(text.NOTICE_CPU, icon=":material/memory:")
+    st.subheader(result.headline(p))
+    st.markdown(f"**{result.LEAN_TEXT[result.lean(p)]}**")
+    st.caption(text.UNDER_LEAN)
+    st.markdown(result.frames_line(analysis))
+    notes = result.caveats(analysis, meta)
+    st.info(f"{notes.training}\n\n{notes.largest_face}", icon=":material/info:")
+    if notes.short_video:
+        st.info(notes.short_video, icon=":material/timer:")
+    if notes.dropped:
+        st.warning(notes.dropped, icon=":material/warning:")
+
+    st.subheader(text.EXPLANATION_HEADING)
+    st.altair_chart(
+        support.histogram_chart(analysis.below_hist, analysis.hist_counts),
+        alt="Histogram of pairwise face similarity for this video",
+    )
+    st.caption(text.HISTOGRAM_CAPTION)
+    if analysis.below_hist:
+        st.caption(text.HISTOGRAM_BELOW_NOTE.format(n=f"{analysis.below_hist:,}"))
+    values = analysis.values
+    if values is None:
+        return
+    reference = support.load_reference(support.DEFAULT_TABLE, meta)
+    if reference is None:
+        st.caption(text.REFERENCE_HIDDEN)
+    else:
+        st.altair_chart(
+            support.feature_chart(values, reference),
+            width="content",
+            alt="This video's 9 measurements next to the training videos",
+        )
+        st.caption(text.FEATURE_CHART_CAPTION)
+    st.dataframe(
+        support.feature_table(values, reference),
+        hide_index=True,
+        alt="This video's 9 measurements and the training medians",
+    )
+    payload = result.download_payload(analysis, p, meta, support.app_version())
+    st.download_button(
+        text.DOWNLOAD_BUTTON,
+        data=json.dumps(payload, indent=2),
+        file_name=RESULT_FILE,
+        mime="application/json",
+        help=text.DOWNLOAD_HELP,
+        on_click="ignore",
+        icon=":material/download:",
+    )
+
+
+def clear_outcome() -> None:
+    st.session_state.pop("outcome", None)
+
+
+st.set_page_config(page_title=text.PAGE_TITLE, page_icon=":material/face:")
+state = st.session_state
+state.setdefault("upload_round", 0)
+
+st.title(text.PAGE_TITLE)
+st.markdown(text.INTRO)
+upload = st.file_uploader(
+    text.UPLOADER_LABEL,
+    type=list(support.VIDEO_TYPES),
+    max_upload_size=support.MAX_UPLOAD_MB,
+    key=f"video_{state.upload_round}",
+    on_change=clear_outcome,
+)
+st.caption(text.PRIVACY)
+if st.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
+    state.outcome = run_analysis(upload)
+    # A new uploader key makes Streamlit drop the uploaded file from memory (criterion 10).
+    state.upload_round += 1
+    st.rerun()
+
+outcome = state.get("outcome")
+if outcome is not None:
+    if "error" in outcome:
+        st.error(outcome["error"], icon=":material/error:")
+    else:
+        show_result(outcome["analysis"], outcome["p"], outcome["cpu"])

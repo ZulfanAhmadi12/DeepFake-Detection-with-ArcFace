@@ -45,8 +45,8 @@ compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full 
 
 - Done: face embeddings (plan 001), similarity features and figures (plan 002), grouped CV,
   final model and results report (plan 003).
-- Next: a local Streamlit app that analyses an uploaded video and shows a probability with
-  caveats (plan 004).
+- In review: a local Streamlit app that analyses an uploaded video and shows a probability with
+  caveats (plan 004); see "Using the app".
 
 ## Data, models and licences
 
@@ -145,6 +145,37 @@ uv run python -m deepfake_detector.train
 - **Privacy.** `models/` and `reports/` are gitignored. Outputs hold dataset video IDs and
   aggregate numbers only.
 
+## Using the app
+
+```sh
+uv run streamlit run app.py
+```
+
+Then open http://localhost:8501. The app needs the face model (`weights fetch`) and the trained
+detector (`train`); without them it shows the command to run. The training feature table
+(`data/features/features_v1.csv`) is optional: without it, or if it is not the table the model
+was trained on, the training comparison is hidden.
+
+- **Upload and analyse.** One MP4, MOV, AVI or MKV file, up to 200 MB and 6,000 frames (about
+  4 minutes at 25 fps); longer videos are refused. "Analyse video" runs the training pipeline on
+  it (every frame, largest face, the same filters, ArcFace, pairwise similarity, 9 features) and
+  asks the saved model for P(deepfake). It runs on the GPU when available, otherwise on the CPU
+  with a notice.
+- **Result.** The probability as a whole percent with a plain-words lean (below 35 %: leans
+  towards real; 35-65 %: uncertain; above 65 %: leans towards deepfake), never a bare
+  "FAKE"/"REAL". Under it: frames used and dropped per reason, the video length, and caveats
+  (what the model was trained on and its CV accuracy, largest face only, short videos, many
+  dropped frames). "Why this estimate" shows the similarity histogram, the 9 measurements next to
+  the training videos, and a table of them.
+- **Download.** "Download results" saves `deepfake-analysis.json`: the probability, lean, frame
+  counts, length, the 9 features and the model's version. No file name, path, frames or
+  embeddings.
+- **Privacy.** Everything runs on this computer. The upload is copied into a temporary folder
+  that is deleted when the analysis ends (also after an error or Stop), the uploader is reset so
+  Streamlit drops its copy, and nothing is written to `data/`, `models/` or `reports/`.
+  `.streamlit/config.toml` keeps the server on localhost, turns usage statistics off and hides
+  error details from the page.
+
 ## Development
 
 ```sh
@@ -167,3 +198,8 @@ Key functions the user studies later (R13, changed 2026-11-30); the implementer 
   (union-find), so no person is on both sides of a split.
 - `cross_validate()` in `src/deepfake_detector/training.py`: the grouped 5-fold CV loop with
   early stopping on an inner split, and `fit_with_early_stopping()` that it calls.
+- `analyze_video()` in `src/deepfake_detector/analyze.py`: one video → frame counts, the 9
+  features and the similarity histogram, using `scan_frames()`, the per-frame loop that batch
+  extraction shares, so training and app cannot drift.
+- `lean()` and `caveats()` in `src/deepfake_detector/result.py`: how a probability becomes
+  honest words and which caveats a result gets.

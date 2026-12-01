@@ -43,6 +43,9 @@ INK = "#1f2328"  # titles, labels, values: neutral ink, never a series colour
 INK_MUTED = "#59636e"
 GRID = "#e3e6ea"
 SURFACE = "#ffffff"
+# One series colour for single-series charts (F4-F5, the app histogram), validated with the
+# dataviz validator (plan 003 AC 9). Blue/orange stay reserved for real/Deepfakes (plan 002).
+VIOLET = "#6250d6"
 GAP_PT = 2 * 72 / DPI  # a 2 px surface-coloured gap between touching marks, in points
 SUBSET_STYLE = {"original": ("Real", REAL), "Deepfakes": ("Deepfakes", FAKE)}
 

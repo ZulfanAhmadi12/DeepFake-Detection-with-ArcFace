@@ -1,0 +1,219 @@
+"""AppTest smoke tests of app.py with the face model and detector stubbed (plan 004 T3).
+
+Videos are synthetic grey frames (no people); the stub face model returns made-up embeddings.
+"""
+
+from __future__ import annotations
+
+import tempfile
+from collections.abc import Iterator
+from pathlib import Path
+from typing import Any, ClassVar
+from unittest.mock import patch
+
+import numpy as np
+import pytest
+import streamlit as st
+from streamlit.testing.v1 import AppTest
+
+from deepfake_detector import analyze, app_support, app_text, cache, weights
+from deepfake_detector.faces import CPU, CUDA, FrameResult
+from deepfake_detector.filters import FaceObservation
+from deepfake_detector.video import Frame
+
+from .conftest import MakeVideo
+
+APP = Path(__file__).resolve().parents[1] / "app.py"
+TIMEOUT = 60
+META: dict[str, Any] = {
+    "spec_version": 1,
+    "trained_at": "2026-12-01T05:28:05+00:00",
+    "model_sha256": weights.BUFFALO_L_SHA256,
+    "feature_table_sha256": "0" * 64,
+    "n_train": {"original": 147, "Deepfakes": 149},
+    "cv_summary": {"accuracy": {"mean": 0.777, "std": 0.036}},
+}
+
+
+class StubFaceModel:
+    """Keeps even grey levels with a level-seeded embedding, like tests/test_analyze.py."""
+
+    providers: ClassVar[dict[str, str]] = {"detection": CUDA, "recognition": CUDA}
+    mode = "varied"
+
+    def __init__(self, models_dir: Path, prefer_gpu: bool = True) -> None:
+        pass
+
+    def analyse(self, frame: Frame) -> FrameResult:
+        lv = round(float(frame.mean()) / 10)
+        if self.mode == "no_face" or lv % 2:
+            return FrameResult("no_face", None, None)
+        seed = 0 if self.mode == "same" else lv
+        e = np.random.default_rng(seed).normal(size=cache.EMBEDDING_DIM) + 3.0
+        return FrameResult(
+            None, FaceObservation(0.9, 0.0, 0.0, 0.0), (e / np.linalg.norm(e)).astype(np.float32)
+        )
+
+
+@pytest.fixture(autouse=True)
+def fresh_caches() -> Iterator[None]:
+    st.cache_resource.clear()
+    StubFaceModel.mode = "varied"
+    StubFaceModel.providers = {"detection": CUDA, "recognition": CUDA}
+    yield
+    st.cache_resource.clear()
+
+
+def detector(status: str = app_support.MODEL_OK) -> app_support.Detector:
+    ok = status == app_support.MODEL_OK
+    return app_support.Detector(status, object() if ok else None, META if ok else None)
+
+
+def run_app(
+    upload: bytes | None,
+    *,
+    name: str = "clip.avi",
+    det: app_support.Detector | None = None,
+    p: float = 0.8,
+    face_model: Any = StubFaceModel,
+    reference: Any = None,
+) -> AppTest:
+    """Start the app, upload ``upload`` (if any), press Analyse, return the finished page."""
+    with (
+        patch("deepfake_detector.app_support.load_detector", return_value=det or detector()),
+        patch("deepfake_detector.app_support.predict", return_value=p),
+        patch("deepfake_detector.app_support.load_reference", return_value=reference),
+        patch("deepfake_detector.faces.FaceModel", face_model),
+    ):
+        at = AppTest.from_file(str(APP), default_timeout=TIMEOUT).run()
+        assert not at.exception
+        if upload is not None:
+            at.file_uploader[0].upload(name, upload).run()
+            at.button(key="analyse").click().run()
+    assert not at.exception
+    return at
+
+
+def texts(at: AppTest) -> str:
+    parts = [m.value for m in at.markdown] + [c.value for c in at.caption]
+    parts += [e.value for e in at.subheader] + [e.value for e in at.error]
+    parts += [e.value for e in at.info] + [e.value for e in at.warning]
+    return "\n".join(str(p) for p in parts)
+
+
+def video_bytes(make_video: MakeVideo, frames: int = 120) -> bytes:
+    return make_video("clip.avi", frames).read_bytes()
+
+
+def test_start_page_has_copy_and_disabled_button() -> None:
+    at = run_app(None)
+    assert at.title[0].value == app_text.PAGE_TITLE
+    assert app_text.INTRO in texts(at) and app_text.PRIVACY in texts(at)
+    assert at.file_uploader[0].label == app_text.UPLOADER_LABEL
+    assert at.button(key="analyse").disabled
+    assert not at.error
+
+
+def test_result_page(make_video: MakeVideo) -> None:
+    at = run_app(video_bytes(make_video), p=0.8)
+    page = texts(at)
+    assert "80 % estimated chance that this is a deepfake" in page
+    assert app_text.LEAN_DEEPFAKE in page and app_text.UNDER_LEAN in page
+    assert "60 of 120 frames usable (4.8 s of video)" in page
+    assert "296 FaceForensics++ videos" in page and "about 78 %" in page
+    assert app_text.CAVEAT_LARGEST_FACE in page
+    assert "Short video: 60 usable frames" in page
+    assert app_text.REFERENCE_HIDDEN in page  # no training table in this test
+    assert not at.error
+    assert at.get("download_button")
+    # The uploader was reset (new key), so Streamlit no longer holds the upload.
+    assert at.file_uploader[0].value is None
+    assert "outcome" in at.session_state
+    outcome = at.session_state["outcome"]
+    assert set(outcome) == {"analysis", "p", "cpu"}
+
+
+def test_result_with_training_reference(make_video: MakeVideo) -> None:
+    import pandas as pd
+
+    reference = pd.DataFrame(
+        [
+            (s, f, float(i))
+            for i, f in enumerate(app_support.FEATURE_NAMES)
+            for s in ("real", "deepfake")
+        ],
+        columns=["subset", "feature", "value"],
+    )
+    at = run_app(video_bytes(make_video), reference=reference)
+    assert app_text.FEATURE_CHART_CAPTION in texts(at)
+    assert app_text.REFERENCE_HIDDEN not in texts(at)
+    assert len(at.dataframe[0].value) == 9
+
+
+def test_cpu_notice(make_video: MakeVideo) -> None:
+    StubFaceModel.providers = {"detection": CPU, "recognition": CPU}
+    at = run_app(video_bytes(make_video))
+    assert app_text.NOTICE_CPU in texts(at)
+
+
+@pytest.mark.parametrize(
+    ("content", "name"), [(b"not a video\n" * 30, "fake.mp4"), (b"", "empty.mp4")]
+)
+def test_unreadable_upload(content: bytes, name: str) -> None:
+    at = run_app(content, name=name)
+    assert [e.value for e in at.error] == [app_text.ERROR_UNREADABLE]
+    assert at.file_uploader[0].value is None  # usable for the next upload
+
+
+def test_too_few_frames(make_video: MakeVideo) -> None:
+    StubFaceModel.mode = "no_face"
+    at = run_app(video_bytes(make_video, 60))
+    assert [e.value for e in at.error] == [app_text.ERROR_TOO_FEW.format(kept="0")]
+
+
+def test_degenerate(make_video: MakeVideo) -> None:
+    StubFaceModel.mode = "same"
+    at = run_app(video_bytes(make_video, 120))
+    assert [e.value for e in at.error] == [app_text.ERROR_DEGENERATE]
+
+
+def test_too_long(make_video: MakeVideo) -> None:
+    with (
+        patch.object(analyze, "MAX_FRAMES", 50),
+        patch.object(
+            analyze.analyze_video, "__kwdefaults__", {"max_frames": 50, "on_progress": None}
+        ),
+    ):
+        at = run_app(video_bytes(make_video, 51))
+    assert [e.value for e in at.error] == [app_text.ERROR_TOO_LONG]
+
+
+@pytest.mark.parametrize(
+    ("status", "message"),
+    [
+        (app_support.MODEL_MISSING, app_text.ERROR_MODEL_MISSING),
+        (app_support.MODEL_REFUSED, app_text.ERROR_MODEL_REFUSED),
+    ],
+)
+def test_model_errors(make_video: MakeVideo, status: str, message: str) -> None:
+    at = run_app(video_bytes(make_video), det=detector(status))
+    assert [e.value for e in at.error] == [message]
+
+
+def test_weights_missing(make_video: MakeVideo) -> None:
+    def broken(models_dir: Path, prefer_gpu: bool = True) -> None:
+        raise weights.WeightsError("missing")
+
+    at = run_app(video_bytes(make_video), face_model=broken)
+    assert [e.value for e in at.error] == [app_text.ERROR_WEIGHTS_MISSING]
+
+
+def test_no_temp_folder_left(make_video: MakeVideo) -> None:
+    def ours() -> set[str]:
+        root = Path(tempfile.gettempdir())
+        return {p.name for p in root.glob(f"{app_support.TEMP_PREFIX}*")}
+
+    before = ours()
+    run_app(video_bytes(make_video))
+    run_app(b"junk", name="junk.mp4")
+    assert ours() == before

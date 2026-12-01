@@ -35,26 +35,13 @@ from matplotlib.lines import Line2D
 from matplotlib.patches import Patch
 
 from . import featurize, studies, training, weights
-from .figures import DPI, GAP_PT, INK, INK_MUTED, STYLE, SURFACE
+from .figures import DPI, GAP_PT, INK, INK_MUTED, STYLE, SURFACE, VIOLET
+from .paper import PAPER_TABLE1, PAPER_TABLE2_ALL
 from .training import METRICS, CVResult, TrainingData
 
 DEFAULT_RESULTS = Path("reports/results")
 DEFAULT_FIGURES = Path("reports/figures")
 
-# One series colour for F4-F5, validated with the dataviz validator (plan 003 AC 9).
-# Blue/orange stay reserved for real/Deepfakes (plan 002).
-VIOLET = "#6250d6"
-
-# Paper, Table 1 rows 16-20 (FaceFusion, trained and evaluated on N frames) and Table 2 row 9
-# ("All" generators). Read from the PDF page image, page 4 (plan 003 AC 10).
-PAPER_TABLE1: tuple[tuple[int, float, float], ...] = (
-    (4000, 0.962, 0.962),
-    (3000, 0.961, 0.961),
-    (2000, 0.947, 0.950),
-    (1000, 0.922, 0.922),
-    (500, 0.895, 0.893),
-)
-PAPER_TABLE2_ALL = (0.949, 0.949)
 PAPER_REF_FRAMES = 500  # F4 reference line: Table 1 row 20
 RISING_PP = 1.0  # learning-curve reading: last step ≥ +1 point = "still rising"
 METRIC_LABELS = {

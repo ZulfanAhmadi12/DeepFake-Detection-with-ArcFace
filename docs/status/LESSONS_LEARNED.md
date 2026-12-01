@@ -26,3 +26,11 @@ Durable lessons only.
 
 - In a fresh worktree, plain `uv run` re-syncs the environment and stalls on the large NVIDIA wheels. Sync once with `uv sync --locked --no-install-package <each nvidia-* package>`, then run every gate and command with `uv run --no-sync`; training and the studies need no GPU.
 - A study that repeats random draws must check for draws that cannot differ (here: 100 % of the training groups). Counting identical runs as independent shrinks the reported std; average within a fold first, then take the std over folds.
+
+## App (Streamlit)
+
+- Streamlit 1.67: `client.showErrorDetails = false` is deprecated and means "stacktrace", so tracebacks still reach the page. Use `"none"` to show only a generic message in the browser and keep details in the console.
+- Streamlit's Stop and rerun are `BaseException` subclasses (`ScriptControlException`), so an `except Exception` around the analysis still lets Stop unwind through `finally` and the temp-directory cleanup.
+- `st.cache_resource` caches only successful returns: raise inside the cached loader for a missing or refused model, so "fix it, then reload the page" works without a server restart.
+- The agent API (`--server.enableAgentApi=true`) cannot drive `st.file_uploader` (`action_unsupported`); test the upload flow with `AppTest` (`at.file_uploader[0].upload(name, bytes)`) or in the browser pane.
+- Once the uv cache holds the NVIDIA wheels (any earlier sync on this machine), `uv add` in a fresh worktree installs them from the cache in seconds.

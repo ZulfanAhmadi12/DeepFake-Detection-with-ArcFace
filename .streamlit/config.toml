@@ -1,0 +1,17 @@
+# Plan 004 criterion 12: local only, no telemetry, light theme, 200 MB uploads.
+
+[server]
+address = "localhost"
+headless = true
+maxUploadSize = 200
+
+[browser]
+gatherUsageStats = false
+
+[client]
+# "none": the page shows only a generic message for an unexpected error; types, messages and
+# tracebacks go to the console only (the deprecated `false` would still show the stack trace).
+showErrorDetails = "none"
+
+[theme]
+base = "light"
