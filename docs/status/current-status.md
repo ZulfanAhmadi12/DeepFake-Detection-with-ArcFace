@@ -2,7 +2,7 @@
 
 ## Summary
 
-Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake detector reproducing Norman & Farid (WACV 2026).
+Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, features, grouped CV + model: accuracy 77.7 ± 3.6 %); repo pushed to GitHub (main = develop, 2026-12-01). Goal: a local Streamlit deepfake detector reproducing Norman & Farid (WACV 2026).
 
 ## Open gaps / decisions needed
 
@@ -11,7 +11,7 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Next actions
 
-- Embeddings for all 300 videos are in `data/embeddings/` (main checkout, gitignored; plan 001, merged). Plan 002 (similarity, features, report figures) passed QA on 2026-12-01; its branch awaits merge. After the merge, run `featurize` and `figures` in the main checkout: plan 003 reads `data/features/features_v1.csv` there. 4 videos have < 50 kept frames (original/225, original/826, original/854, Deepfakes/854_747) and get no feature vector (R5). Plan 003 (grouped CV, final model, results report) passed QA on 2026-12-01; its branch `claude/plan-003-grouped-cv-training-and-results` awaits merge. After the merge, run `featurize` (if not yet done) and `train` in the main checkout so `models/detector/` and `reports/` exist there: plan 004 (Streamlit app) loads the model with `training.load_model()`. Plan 004 follows (see feature catalog).
+- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) is Ready for implementation.
 
 ## E2E slot
 
