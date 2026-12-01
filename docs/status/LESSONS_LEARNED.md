@@ -21,3 +21,8 @@ Durable lessons only.
 - On Windows, `Path.read_text()` / `write_text()` without `encoding=` use cp1252: writing `ᵀ` raises mid-write and leaves a truncated file. Pass `encoding="utf-8"` (and an explicit `newline=`) in every helper script that edits repo files.
 - QA in a worktree writes `data/features/` and `reports/` into that worktree (gitignored), not into the main checkout. After merging, rerun `featurize` and `figures` in the main checkout before a later plan reads those outputs.
 - The largest fake-minus-real variance difference picks pairs whose fakes have a long low-similarity tail. A fake with a clear second bump (e.g. pair 025) can show the paper's Figure 2 effect better, so look through several pairs with `--pairs` before choosing report figures.
+
+## Training and studies
+
+- In a fresh worktree, plain `uv run` re-syncs the environment and stalls on the large NVIDIA wheels. Sync once with `uv sync --locked --no-install-package <each nvidia-* package>`, then run every gate and command with `uv run --no-sync`; training and the studies need no GPU.
+- A study that repeats random draws must check for draws that cannot differ (here: 100 % of the training groups). Counting identical runs as independent shrinks the reported std; average within a fold first, then take the std over folds.

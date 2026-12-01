@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA |
+| **Status** | QA passed |
 | **References** | requirements R6, R7, R8, R13; contract `docs/engineering/feature-spec.md` §§3, 5, 7; paper Methods § Classification and Results § Feature Importance (`docs/papers/norman-farid-2026-deepfake-biometric-anomalies.md`) |
 | **Prerequisites** | plan 002 at QA passed **and merged into develop** (feature table `data/features/features_v1.csv`) |
 | **Implementation commits** | Branch `claude/plan-003-grouped-cv-training-and-results`: implementation `67b92cd..1414d57` (rebased from the reviewed `c52aeff..9e18c8a`, same content), then the review r1 fix commit directly on top (`fix(003): review r1 findings 1-4`) |
 | **Review** | [r1](../reviews/003-grouped-cv-training-and-results-r1.md): Go to QA; findings 1-4 fixed |
-| **E2E slot** | taken by plan 003 QA, 2026-12-01 |
+| **E2E slot** | released 2026-12-01 |
 
 ## Summary
 
@@ -73,7 +73,7 @@ Cross-validation tests every video exactly once on a model that never saw it. Gr
 - [x] T3 `studies.py` (learning curve, 511 subsets) + tests
 - [x] T4 `train.py` CLI, F4–F5, `report.md`
 - [x] T5 README "Training and results" and "Study later"
-- [ ] T6 run on the real feature table (QA)
+- [x] T6 run on the real feature table (QA)
 
 ## QA scenarios
 
@@ -115,7 +115,7 @@ Cross-validation tests every video exactly once on a model that never saw it. Gr
 | Q9 | Passed | Meta copy with `feature_names[3]` renamed: `load_model` refuses with "model feature_names differ from feature-spec §3 (names or order); retrain the model". |
 | Q10 | Passed | `git status --short` clean; `git ls-files` has nothing under `data/`, `models/`, `reports/`; those outputs are git-ignored. |
 | Q11 | Passed | Outputs hold dataset video IDs, labels, folds and aggregates only; no file paths in results, figure CSVs or model files; console output and error messages name no paths; the new modules import no network library. |
-| Q12 🔑 | Needs manual verification | The user reads `reports/results/report.md`, F4 and F5 and confirms they are usable for the coursework report. |
+| Q12 🔑 | Passed | User confirmed (2026-12-01, "Yes, usable") that report.md, F4 and F5 are usable for the coursework report. |
 
 QA findings:
 
