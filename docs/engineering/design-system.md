@@ -1,6 +1,6 @@
 # Design guide: Deepfake check
 
-**Version:** 1.0 (2026-12-01) · **Status:** Accepted (ADR-002) · **Applies to:** the Streamlit app (`app.py`, `.streamlit/config.toml`, charts in the app)
+**Version:** 1.1 (2026-12-01) · **Status:** Accepted (ADR-002) · **Applies to:** the Streamlit app (`app.py`, `.streamlit/config.toml`, charts in the app)
 
 This guide is the UI authority for the app. It adapts the *method* of a corporate internal design system (calm, content-first productivity UI; spacing, type and feedback rules; accessibility) and removes that organisation's brand entirely: no names, logos, brand colours, brand story or "family resemblance". The source file is kept privately in `docs/papers/` (gitignored) and is not a project document; this file is the only design authority.
 
@@ -48,7 +48,7 @@ Light theme only (decision in plan 004 § Charts: the chart pair is validated fo
 ## 4. Spacing, shape, elevation
 
 - Spacing on a 4 px scale (4, 8, 12, 16, 24, 32, 48). Use Streamlit's own gaps; add space with layout (columns, containers), not empty markdown lines.
-- Radius: 8 px controls (`theme.baseRadius` ≈ "medium"), 12 px containers. No pill shapes except Streamlit's own badges.
+- Radius: 8 px for controls and containers alike (`theme.baseRadius = "8px"`): Streamlit has one radius setting, and a separate 12 px container radius would need custom CSS (§ 10). No pill shapes except Streamlit's own badges.
 - Elevation: none. Separate with whitespace first, a 1 px `border` second. Bordered containers (`st.container(border=True)`) only for the upload step and the result; never "a card for every section".
 
 ## 5. Page layout
@@ -111,3 +111,4 @@ English, sentence case, the terms of plan 004 § Copy ("video", "frames", "usabl
 | Version | Date | Change |
 |---|---|---|
 | 1.0 | 2026-12-01 | Adapted from a corporate design-system method for this app; brand removed; slate-ink primary; light only (ADR-002). |
+| 1.1 | 2026-12-01 | § 4: one 8 px radius for controls and containers (Streamlit has a single radius option; no CSS). User decision, plan 005 open question 1. |
