@@ -36,7 +36,7 @@ Project config for the Dev-Nika-Workflow plugin. Every Dev-Nika-Workflow skill r
 - Decision record (ADR) index: docs/status/architecture-decisions.md
 - Decision record dir and naming: docs/status/adr/ADR-NNN-slug.md
 - Requirements (PRD) location: docs/product/
-- Contract files the implementer must not edit: docs/engineering/feature-spec.md (frame filters, embedding model, the 9 features and their order, model file format)
+- Contract files the implementer must not edit: docs/engineering/feature-spec.md (frame filters, embedding model, the 9 features and their order, model file format); docs/engineering/design-system.md (UI authority for the app, ADR-002)
 - Feature catalog: docs/status/feature-catalog.md
 - Current status: docs/status/current-status.md
 - Lessons learned: docs/status/LESSONS_LEARNED.md
@@ -45,7 +45,7 @@ Project config for the Dev-Nika-Workflow plugin. Every Dev-Nika-Workflow skill r
 
 ## Converted documents
 
-- Storage: docs/papers/ (gitignored: the paper is copyrighted and stays local). Current file: docs/papers/norman-farid-2026-deepfake-biometric-anomalies.md, figures in docs/papers/norman-farid-2026/media/
+- Storage: docs/papers/ (gitignored: the paper is copyrighted and stays local). Current files: docs/papers/norman-farid-2026-deepfake-biometric-anomalies.md; docs/papers/design-system-reference.md (third-party design-system source for ADR-002; private reference, never commit it or reuse its brand), figures in docs/papers/norman-farid-2026/media/
 - Converter: pandoc for DOCX (`pandoc in.docx -t gfm --wrap=none --extract-media=<dir> -o out.md`); pdftotext -layout for text PDFs
 - Install note: pandoc 3.10 and pdftotext 4.06 are installed; markitdown is not. The DOCX came from a two-column PDF: in Methods the feature list and the XGBoost equations are interleaved out of order; for exact numbers or equations, check the PDF page (`pdftotext -layout -f N -l N`). Table 2 was spot-checked against the PDF and matches.
 

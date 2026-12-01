@@ -1,0 +1,132 @@
+# Plan 005: Apply the design guide to the app (UI/UX)
+
+## Status
+
+| Field | Value |
+|---|---|
+| **Status** | Ready for implementation |
+| **References** | requirements R14, R9–R11; ADR-002; contract `docs/engineering/design-system.md` (all sections); plan 004 § Copy and § Charts (unchanged unless listed below) |
+| **Prerequisites** | plan 004 at QA passed **and merged into develop** (this plan restyles its `app.py`, config and charts) |
+| **Implementation commits** | (implementer) |
+| **Review** | (link to `docs/reviews/005-ui-ux-design-guide-r1.md`) |
+| **E2E slot** | (implementer) |
+
+## Summary
+
+Restyle and reorganise the plan 004 app so it follows the adapted design guide: calm slate-ink theme, a clear top-to-bottom reading order (upload → progress → result → notes → why → about), a neutral probability scale, consistent chart styling, and feedback timing. Behaviour, numbers, privacy handling and existing copy stay the same.
+
+## Concepts (for the user)
+
+A design guide turns "make it look good" into checkable rules: which colour means what, how big each text level is, where things go on the page and how the app reacts while it works. Keeping UI colours away from the chart colours means blue and orange keep one meaning on the whole page: real and deepfake training videos.
+
+## Scope
+
+- In: `.streamlit/config.toml` theme; page structure and component choices in `app.py`; Altair chart config (axes, grid, fonts) shared by all app charts; the probability scale chart; new section headings and the "About this method" text (§ New copy); tests; README screenshot-free description update.
+- Out: dark theme, other languages, custom CSS/HTML, logos or images, new analysis features, changes to the pipeline, the model, the upload/temp/release code paths (plan 004 criteria 2–4, 10–12 must keep working unchanged), copy changes other than § New copy.
+
+## Requirements and acceptance criteria
+
+User decisions 2026-12-01: keep the method of the supplied design file, drop its brand (ADR-002); primary colour dark slate ink; source file kept private in `docs/papers/`.
+
+1. **Theme (design guide § 2–4).** `.streamlit/config.toml` `[theme]` sets `base = "light"`, `primaryColor = "#0F172A"`, `backgroundColor = "#FFFFFF"`, `secondaryBackgroundColor = "#F8FAFC"`, `textColor = "#0F172A"`, the font stack of § 3 with no remote font, and the radius and border options closest to § 4 that the installed Streamlit supports (read its docs with `developing-with-streamlit`; record the chosen keys in the plan's Open questions if one is missing). The existing `[server]`, `[browser]`, `[client]` keys are unchanged.
+2. **Layout (§ 5).** `st.set_page_config(page_title="Deepfake check", layout="centered")`; no sidebar; sections in the § 5 order with the headings of § New copy. Upload step and result are the only bordered containers.
+3. **Primary action and feedback (§ 6–7).** "Analyse video" is the only primary button and is disabled while an analysis runs (no double start). Progress follows § 7; the step text from plan 004 stays; during analysis a caption says closing the tab stops it (§ New copy).
+4. **Result block (§ 5–6; R10).** Headline, lean and "estimate, not a verdict" line as in plan 004 § Copy, in `text` ink, no success/error colouring; below them the **probability scale** (§ 6 spec: 0–100 %, three neutral zones at the shown-percent bands, direct zone labels "leans real" / "uncertain" / "leans deepfake", ink marker with the shown percent; alt text; zone edges from the same constants as the lean bands, not retyped); then the download button.
+5. **Notes (§ 5–6; R10).** Heading "Notes about this result"; the frames line first; then attention notes as `st.warning` (short video, dropped frames, temp copy left), then the always-shown notes (training caveat, largest face) as plain text with no info icon. Texts unchanged from plan 004 § Copy.
+6. **Why this estimate (§ 5–6; R11).** The histogram, feature chart and table move into `st.tabs` labelled per § New copy; the first tab is the histogram. Chart content and colours as plan 004 § Charts.
+7. **Chart styling (§ 2, 3, 6).** One shared Altair config function used by every app chart: font stack of § 3, axis labels and titles `#475569`, grid and domain `#E2E8F0`, 12 px labels, no chart border; tooltips kept; each chart has alt text and a table view (the histogram gets a small table of bin counts in an expander).
+8. **About this method (§ 5).** A collapsed expander at the bottom with the § New copy text; numbers in it are read from code (training count and CV accuracy from the model meta; paper values from `paper.py`).
+9. **Errors (§ 6, § 9).** Errors render in the result's place with `st.error`; texts unchanged; the upload step stays usable.
+10. **Accessibility (§ 8).** Every text/background pair used passes WCAG AA (≥ 4.5:1 text, ≥ 3:1 marks and focus) — verified with the dataviz contrast helper or an equivalent script and recorded in QA results; meaning never by colour alone.
+11. **Unchanged behaviour.** All plan 004 tests still pass unchanged except tests that assert layout details this plan changes (each such change named in the commit message); upload release, temp cleanup, frame limit and download payload behave exactly as before.
+12. **Rules (§ 10).** No `unsafe_allow_html`, no custom CSS, no remote assets, no new colours outside § 2, no blue/orange/violet in UI chrome.
+13. **Study later (R13):** the shared chart-config function is added to the README "Study later" list.
+
+**Edge cases:** very low or very high probability (marker at 0 % / 100 % stays inside the scale with its label readable) · shown percent exactly 35 or 65 (marker on a zone edge; zone label from the band rule) · error state (no scale, notes or tabs rendered) · narrow window 768 px (no horizontal page scroll; charts fit the container) · Inter not installed (system font used) · reference table missing (feature tab shows the plan 004 "Reference hidden" text). Draft/inactive items and access revocation: not applicable.
+
+## New copy
+
+Written with `design:ux-copy` in the planner session; added to `app_text.py`.
+
+| Element | Text |
+|---|---|
+| Header caption (method credit) | Method: Norman & Farid, "Detecting Deepfake Talking Heads from Facial Biometric Anomalies", WACV 2026. |
+| Upload step heading | 1. Choose a video |
+| Result heading | 2. Result |
+| Running caption | Analysing on this computer. Closing this tab stops the analysis. |
+| Probability scale alt text | Scale from 0 to 100 percent. This video is at {p} percent, in the "{zone}" zone. |
+| Scale zone labels | leans real · uncertain · leans deepfake |
+| Notes heading | Notes about this result |
+| Why heading | Why this estimate |
+| Tab labels | Similarity · 9 measurements · Table |
+| Histogram table expander | Show the numbers |
+| About expander title | About this method |
+| About text | The app finds the largest face in every frame, turns each face into 512 identity numbers with ArcFace, and compares every frame with every other frame. Real faces stay very consistent; face swaps often leave small identity glitches. Nine statistics describe that pattern, and a model trained on {n_train} FaceForensics++ videos turns them into an estimate. In testing it was right about {cv_accuracy} % of the time. It was trained on one face-swap method at one compression level, so other tools, filters or heavy compression can make it less reliable. Your video is analysed on this computer and deleted afterwards. |
+
+## Contract changes
+
+- New contract `docs/engineering/design-system.md` v1.0 and ADR-002 (written with this plan, 2026-12-01).
+- Requirement R14 added; `.claude/workflow.md` lists the design guide as a contract file.
+
+## Design and affected files
+
+- `.streamlit/config.toml`: `[theme]` only.
+- `app.py`: section order, containers, tabs, expander, disabled button. Keep the plan 004 upload/temp/release structure (`released_upload`, `temporary_video`, the `finally` blocks) intact; move rendering code, not lifecycle code.
+- `src/deepfake_detector/app_support.py` (or a new `app_charts.py`): `chart_theme()` shared config and `probability_scale(p_shown)` chart; zone edges from `result.py` band constants.
+- `src/deepfake_detector/app_text.py`: § New copy strings.
+- Tests: probability scale data (zones from constants, marker at 0/35/65/100, label text); chart config applied to every app chart; AppTest: section order and headings, button disabled while running, tabs present, errors replace the result block, no `unsafe_allow_html` anywhere (grep test); contrast check of the § 2 pairs.
+- No new dependencies.
+
+## Risks
+
+- Restructuring `app.py` could break the plan 004 privacy path (upload release, temp cleanup): the reviewer re-checks plan 004 criteria 10–12 and their tests.
+- Streamlit theme keys vary by version; missing options are recorded, not worked around with CSS.
+
+**Risk tier:** A — `app.py` holds the uploaded-video handling (temp files, deletion, upload release) listed in `.claude/workflow.md` § Risk tier A, and this plan edits that file.
+
+## Tasks
+
+- [ ] T1 theme config + shared chart config + tests
+- [ ] T2 probability scale + tests
+- [ ] T3 `app.py` layout, tabs, notes, about, disabled button + AppTest
+- [ ] T4 README update and "Study later"
+- [ ] T5 QA in the browser pane
+
+## QA scenarios
+
+Test videos: only FF++ C23 files from `data/ff-c23/`.
+
+| ID | Group | Role / starting data | Steps | Expected result |
+|---|---|---|---|---|
+| Q1 | Normal | app running, model present | open the page | header, caption, upload step with privacy note; slate theme; no sidebar; no blue/orange/violet outside charts |
+| Q2 | Normal | Q1 | analyse `original/006.mp4` | button disabled while running; progress and running caption; then result, scale, download, notes, tabs in § 5 order |
+| Q3 | Normal | Q2 | check the scale | marker at the shown percent, in the zone matching the lean text; zone labels visible; alt text present |
+| Q4 | Normal | Q2 | open each tab and the "Show the numbers" expander | histogram, feature chart, table; axes grey, grid light; tooltips work |
+| Q5 | Variant | app running | analyse `Deepfakes/006_002.mp4` | same layout; probability and lean equal plan 004's result for this file |
+| Q6 | Variant | Q2 | open "About this method" | text per § New copy with numbers from the model meta |
+| Q7 | Edge case | app running | upload a text file renamed `.mp4` | `st.error` in the result's place; no scale, notes or tabs; upload step usable |
+| Q8 | Edge case | window at 768 px width (`resize_window`) | repeat Q2 | no horizontal page scroll; charts fit |
+| Q9 | Edge case | Q2 | keyboard only: Tab through the page | visible focus on uploader, button, tabs, expanders, download |
+| Q10 | Negative & security | after Q2, Q7 and a Stop mid-analysis | list the system temp dir; check plan 004 privacy tests pass | no leftover temp copy; upload released (plan 004 criteria 10–12 unchanged) |
+| Q11 | Negative & security | app running | read network activity / `config.toml`; grep the code for `unsafe_allow_html` and `http` | no remote fonts, scripts or images; no custom HTML/CSS; localhost only, usage stats off |
+| Q12 | Negative & security | after QA | `git status --short`, `git ls-files` | nothing under `data/`, `models/`, `reports/`, `docs/papers/` tracked |
+| Q13 🔑 | Normal | app running | user analyses a dataset video and looks at the page | user confirms the page is calm, clear and ready for the coursework demo |
+
+## Open questions
+
+| # | Question (implementer) | Answer (planner with the user) |
+|---|---|---|
+
+## QA results
+
+**Commit tested:** …
+**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+
+| ID | Result | Short evidence |
+|---|---|---|
+| Q1 | Not run yet | |
+
+QA findings:
+
+| # | Kind | Scenario | Symptom | Action | Re-review |
+|---|---|---|---|---|---|
