@@ -144,3 +144,17 @@ def test_duplicate_video_rejected(tmp_path: Path) -> None:
     manifest = write_manifest(tmp_path, [("006", "002"), ("006", "002")])
     with pytest.raises(ValueError, match="duplicate"):
         featurize.read_videos(manifest)
+
+
+def test_main_reports_unwritable_out_as_error(
+    dataset: Dataset, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    manifest, emb = dataset
+    blocker = tmp_path / "blocker"
+    blocker.write_text("not a folder", encoding="utf-8")
+    code = featurize.main(
+        ["--manifest", str(manifest), "--cache-dir", str(emb), "--out", str(blocker / "f.csv")],
+        model_sha256=SHA,
+    )
+    err = capsys.readouterr().err
+    assert code == 1 and err.startswith("error:") and str(tmp_path) not in err

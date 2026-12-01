@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review |
+| **Status** | Fixing (review r1 verdict Go to QA; findings 1–5 fixed, next: QA) |
 | **References** | requirements R4, R5, R7 (dataset length statistics), R13; contract `docs/engineering/feature-spec.md` §§2 (`MIN_VALID_FRAMES`), 3, 4, 7 |
 | **Prerequisites** | plan 001 at QA passed **and merged into develop** (cache format, `cache.py`, the 300 cache files in `data/embeddings/`) |
-| **Implementation commits** | `4a58467..HEAD` of `claude/plan-002-similarity-features-and-figures` (implementer session 2026-11-30, base develop 4a58467) |
-| **Review** | (link to `docs/reviews/002-similarity-features-and-figures-r1.md`) |
+| **Implementation commits** | Branch `claude/plan-002-similarity-features-and-figures`: implementation `a8e29df..3322bef` (rebased from the reviewed `2238348`, same content), then the review r1 fix commit directly on top (`fix(002): review r1 findings 1-5`) |
+| **Review** | [r1](../reviews/002-similarity-features-and-figures-r1.md): Go to QA; findings 1–5 fixed |
 | **E2E slot** | not taken yet (QA takes it for T5) |
 
 ## Summary
@@ -91,6 +91,7 @@ The pairwise similarities of one video form a distribution. Mean and variance gi
 
 | # | Question (implementer) | Answer (planner with the user) |
 |---|---|---|
+| P1 | NaN features in rows marked ok (review r1 #1) | User 2026-12-01: reuse degenerate_distribution; feature-spec §3 amended |
 
 ## QA results
 

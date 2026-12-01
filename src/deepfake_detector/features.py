@@ -59,7 +59,8 @@ def pairwise_similarities(embeddings: NDArray[np.float32]) -> NDArray[np.float64
 
 
 def compute_features(similarities: NDArray[np.float64]) -> FeatureResult:
-    """The 9 features of feature-spec §3, or ``degenerate_distribution`` if a ratio is undefined."""
+    """The 9 features of feature-spec §3, or ``degenerate_distribution`` if a ratio is undefined
+    or any value is not finite."""
     s = np.asarray(similarities, dtype=np.float64)
     if s.size == 0:
         raise ValueError("no similarities: need at least two embeddings")
@@ -86,6 +87,10 @@ def compute_features(similarities: NDArray[np.float64]) -> FeatureResult:
         ],
         dtype=np.float64,
     )
+    # feature-spec §3 (amended 2026-12-01): scipy's moments turn NaN when the variance is tiny
+    # but not 0 (precision loss); such a video has no usable feature vector either.
+    if not np.all(np.isfinite(values)):
+        return FeatureResult(STATUS_DEGENERATE, None)
     return FeatureResult(STATUS_OK, values)
 
 

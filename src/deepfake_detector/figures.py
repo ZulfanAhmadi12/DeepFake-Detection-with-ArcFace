@@ -139,6 +139,8 @@ def select_pairs(rows: Sequence[FeatureRow], requested: Sequence[str] | None) ->
     if requested is not None:
         if len(requested) != 2:
             raise ValueError("--pairs needs exactly two pair IDs, e.g. 006,025")
+        if requested[0] == requested[1]:
+            raise ValueError(f"--pairs names pair {requested[0]} twice; give two different pairs")
         for pair_id in requested:
             if pair_id not in by_pair:
                 raise ValueError(f"pair {pair_id} is not in the feature table")
@@ -176,6 +178,16 @@ def figure_similarity(
             for r, subset in enumerate(("original", "Deepfakes")):
                 row = by_pair[pair_id][subset]
                 record = cache.read(cache.cache_path(cache_dir, subset, row.video.video_id))
+                # feature-spec §4: the cache must be the one the feature table was built from,
+                # or F1 would mix new similarities with old pair selection and F2 values.
+                if (record.spec_version, record.model_sha256) != (
+                    row.spec_version,
+                    row.model_sha256,
+                ):
+                    raise ValueError(
+                        f"{row.video.name}: cache changed since the feature table was written; "
+                        "run featurize again"
+                    )
                 s = features.pairwise_similarities(record.embeddings)
                 below, counts = similarity_shares(s)
                 shares = 100.0 * counts / s.size

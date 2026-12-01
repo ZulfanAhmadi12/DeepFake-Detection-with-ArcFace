@@ -11,7 +11,7 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Next actions
 
-- Embeddings for all 300 videos are in `data/embeddings/` (main checkout, gitignored; plan 001, merged). Plan 002 (similarity, features, report figures) is implemented and waits for review (`/dev-nika-workflow:review 002`), then QA runs featurize and figures on the real caches. 4 videos have < 50 kept frames (original/225, original/826, original/854, Deepfakes/854_747) and get no feature vector (R5). Plans 003–004 follow (see feature catalog).
+- Embeddings for all 300 videos are in `data/embeddings/` (main checkout, gitignored; plan 001, merged). Plan 002 (similarity, features, report figures) passed review r1 (Go to QA) and its 5 findings are fixed; QA (`/dev-nika-workflow:qa 002`) runs featurize and figures on the real caches. 4 videos have < 50 kept frames (original/225, original/826, original/854, Deepfakes/854_747) and get no feature vector (R5). Plans 003–004 follow (see feature catalog).
 
 ## E2E slot
 

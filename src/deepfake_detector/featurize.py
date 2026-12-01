@@ -232,7 +232,12 @@ def main(argv: list[str] | None = None, model_sha256: str = weights.BUFFALO_L_SH
         print(f"error: {exc}", file=sys.stderr)
         return 1
     rows = build_table(videos, args.cache_dir, model_sha256)
-    write_table(args.out, rows)
+    try:
+        write_table(args.out, rows)
+    except OSError as exc:
+        # Only the type: the message holds the output path (e.g. a CSV open in another program).
+        print(f"error: cannot write the feature table ({type(exc).__name__})", file=sys.stderr)
+        return 1
     print(f"Wrote {len(rows)} rows to {args.out}")
     print_summary(rows)
     return 0

@@ -105,3 +105,19 @@ def test_main_reports_bad_pairs_as_error(
         ]
     )
     assert code == 1 and "999" in capsys.readouterr().err
+
+
+def test_duplicate_requested_pair_is_rejected(dataset: Dataset, table: Path) -> None:
+    with pytest.raises(ValueError, match="006"):
+        figures.select_pairs(featurize.read_table(table), ["006", "006"])
+
+
+def test_cache_changed_since_featurize_is_an_error(
+    dataset: Dataset, table: Path, tmp_path: Path, capsys: pytest.CaptureFixture[str]
+) -> None:
+    _, emb = dataset
+    write_cache(emb, "original", "006", unit_rows(60, 1), sha="d" * 64)  # re-extracted
+    args = ["--features", str(table), "--cache-dir", str(emb), "--out", str(tmp_path / "figs")]
+    code = figures.main([*args, "--pairs", "006,025"])
+    err = capsys.readouterr().err
+    assert code == 1 and "original/006" in err and "featurize" in err

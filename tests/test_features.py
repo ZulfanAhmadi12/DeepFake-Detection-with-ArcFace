@@ -128,3 +128,12 @@ def test_video_features_ok_at_min_frames() -> None:
     expected = features.compute_features(features.pairwise_similarities(e)).values
     assert result.values is not None and expected is not None
     np.testing.assert_array_equal(result.values, expected)
+
+
+@pytest.mark.filterwarnings("ignore:Precision loss occurred:RuntimeWarning")
+def test_non_finite_moments_are_degenerate() -> None:
+    # Review r1 #1: variance ~1e-32 is not 0, but scipy's skew/kurtosis return NaN for it.
+    s = np.full(1000, 0.7)
+    s[0] = np.nextafter(0.7, 1.0)
+    result = features.compute_features(s)
+    assert result.status == features.STATUS_DEGENERATE and result.values is None
