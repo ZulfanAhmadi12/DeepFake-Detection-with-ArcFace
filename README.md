@@ -1,8 +1,65 @@
-# Deepfakes App
+# Deepfake Detection with ArcFace
 
-A local deepfake **detector** reproducing Norman & Farid (WACV 2026): ArcFace identity similarity
-across a video's frames → 9 distribution statistics → XGBoost. Detection only; everything runs on
-this machine. Contract: `docs/engineering/feature-spec.md`. Plans: `docs/plans/`.
+A local deepfake **detector** for talking-head videos, reproducing the method of
+M. Norman and H. Farid, *"Detecting Deepfake Talking Heads from Facial Biometric Anomalies"*,
+WACV 2026. Detection only: the project never generates or edits faces, and everything runs on
+your own machine. Built as a course project.
+
+## How it works
+
+The idea: in a real video, the face belongs to one person in every frame, so its identity stays
+very consistent. A face-swap is rebuilt frame by frame, and small identity glitches change the
+*shape* of that consistency.
+
+```
+video ─► frames ─► face per frame ─► ArcFace embedding ─► similarity of every ─► 9 statistics ─► XGBoost ─► P(deepfake)
+         (OpenCV)  (detect, filter    (512 numbers,        pair of frames         (mean, variance,
+                    head pose)         identity only)      (cosine)               skewness, kurtosis, …)
+```
+
+1. **Frames:** every frame is decoded with OpenCV.
+2. **Faces:** InsightFace `buffalo_l` detects the largest face; frames with no face, a weak
+   detection, or a head turned too far (|pitch| > 25°, |yaw| > 20°, |roll| > 20°) are dropped.
+3. **Embeddings:** ArcFace turns each kept face into a 512-number identity vector.
+4. **Similarity:** the cosine similarity of every pair of kept frames, N(N−1)/2 values.
+5. **Features:** 9 statistics describe the distribution of those similarities.
+6. **Decision:** an XGBoost classifier with the paper's settings outputs a probability.
+
+## Results (FaceForensics++ C23, Deepfakes)
+
+296 usable videos (147 real, 149 fake; median about 450 kept frames per clip), grouped 5-fold
+cross-validation so that no person appears in both training and test data:
+
+| Metric | This project (mean ± std over 5 folds) | Paper, FaceFusion, 500-frame clips |
+|---|---|---|
+| Accuracy | 77.7 ± 3.6 % | 89.5 % |
+| F1 | 78.1 ± 4.9 % | 89.3 % |
+| ROC AUC | 85.2 ± 2.3 % | — |
+
+The learning curve is flat beyond about 140 training videos, so more videos of the same kind
+would likely not close the gap. It more likely comes from the different generator, the C23
+compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full report:
+`python -m deepfake_detector.train` writes `reports/results/report.md`.
+
+## Status
+
+- Done: face embeddings (plan 001), similarity features and figures (plan 002), grouped CV,
+  final model and results report (plan 003).
+- Next: a local Streamlit app that analyses an uploaded video and shows a probability with
+  caveats (plan 004).
+
+## Data, models and licences
+
+- **No data or model weights are in this repository.** Videos, embeddings, features, results and
+  weights live in gitignored folders (`data/`, `models/`, `reports/`).
+- **Dataset:** [FaceForensics++](https://github.com/ondyari/FaceForensics) C23 (150 original +
+  150 Deepfakes videos). It is licensed for non-commercial research only and may not be
+  redistributed; get it yourself under its terms and list your pairs in
+  `data/ff-c23/manifest.csv`.
+- **Face model:** InsightFace `buffalo_l`, non-commercial research use only; downloaded by
+  `weights fetch` and checked against a pinned SHA-256.
+- Project documents: contract `docs/engineering/feature-spec.md`, plans `docs/plans/`, decisions
+  `docs/status/adr/`.
 
 ## Setup and extraction
 
