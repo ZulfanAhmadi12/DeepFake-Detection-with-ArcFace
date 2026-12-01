@@ -67,7 +67,26 @@ A cache file is reused only if `spec_version` and `model_sha256` match the curre
 
 ## 5. Model file format
 
-Defined by plan 003 (XGBoost model + feature order + SPEC_VERSION). Not yet specified.
+Written by plan 003, read by the app (plan 004). Both files live in `models/detector/` (gitignored):
+
+- `detector_v<SPEC_VERSION>.json`: the XGBoost booster saved with `Booster.save_model` (XGBoost JSON format). Output: P(deepfake) via the logistic objective (`binary:logistic`).
+- `detector_v<SPEC_VERSION>.meta.json`: a JSON object with these keys:
+
+| Key | Type | Content |
+|---|---|---|
+| `spec_version` | int | SPEC_VERSION the features were computed with |
+| `feature_names` | list[str] | exactly the §3 order |
+| `model_sha256` | str | buffalo_l SHA-256 (§6) the embeddings came from |
+| `feature_table_sha256` | str | SHA-256 of the feature table file used for training |
+| `xgboost_version` | str | version that wrote the booster |
+| `params` | object | the XGBoost parameters used (plan 003) |
+| `n_estimators` | int | number of trees in the saved booster |
+| `n_train` | object | `{"original": int, "Deepfakes": int}` rows with status `ok` |
+| `threshold` | float | 0.5; the app shows the probability, the threshold is only for reported metrics |
+| `cv_summary` | object | mean and std of accuracy, precision, recall, F1, ROC AUC over the 5 outer folds |
+| `trained_at` | str | ISO 8601 UTC timestamp |
+
+A reader must refuse a model whose `spec_version`, `feature_names` or `model_sha256` differs from the running code's values.
 
 ## 6. Model weights
 
