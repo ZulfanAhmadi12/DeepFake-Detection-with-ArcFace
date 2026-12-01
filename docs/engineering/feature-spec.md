@@ -96,6 +96,18 @@ A reader must refuse a model whose `spec_version`, `feature_names` or `model_sha
 
 Weights are stored in `models/buffalo_l/` (gitignored). Code refuses to load weights whose archive hash differs from the value pinned in code, which must equal this table.
 
+### 6.1 Detector release assets (added 2026-12-01, plan 006)
+
+The trained detector (§5) and the training feature table (§7) are distributed as assets of the GitHub Release tagged `detector-v1` of `ZulfanAhmadi12/DeepFake-Detection-with-ArcFace`, so users can run the app without the dataset. They are never committed to git. Download URL pattern: `https://github.com/ZulfanAhmadi12/DeepFake-Detection-with-ArcFace/releases/download/detector-v1/<file>`.
+
+| File | Saved to | Size (bytes) | SHA-256 |
+|---|---|---|---|
+| `detector_v1.json` | `models/detector/` | 45,191 | `7e6275e25a2257c65a1b060c8b10aa333114d0032e5f5a1dde122d7e3e6459dd` |
+| `detector_v1.meta.json` | `models/detector/` | 1,420 | `b96187bc188aef539243792254527daefd3cdcd295b8ed38b00fc2128d1f7eac` |
+| `features_v1.csv` | `data/features/` | 86,091 | `13d33a983ff0bdee57c70e38ab958247cc6a3a1a5c8a4e9cf12762dd3bc49281` (= the meta's `feature_table_sha256`) |
+
+Licence: derived from FaceForensics++ (non-commercial research only) and InsightFace `buffalo_l` embeddings (non-commercial research only); the release notes and README state this. Code refuses a downloaded file whose SHA-256 differs from the value pinned in code, which must equal this table. A retrained model is a new release tag and a new table row, never a silent replacement.
+
 ## 7. Feature table format
 
 One CSV for the whole dataset: `data/features/features_v<SPEC_VERSION>.csv` (gitignored), one row per manifest video (300 rows: both columns of every manifest row), in manifest order, original before fake. UTF-8, header row, `.` decimal, floats written with `repr` precision (no rounding).

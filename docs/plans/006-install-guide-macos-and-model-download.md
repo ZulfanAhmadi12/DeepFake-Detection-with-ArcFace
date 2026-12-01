@@ -1,0 +1,106 @@
+# Plan 006: Install guide for Windows and macOS, macOS support, pretrained detector download
+
+## Status
+
+| Field | Value |
+|---|---|
+| **Status** | Ready for implementation |
+| **References** | requirements R15, R16, R12; contract `docs/engineering/feature-spec.md` §§5, 6, 6.1; ADR-001 Amendment 1 (GPU stack); Non-negotiable rules 1, 2 |
+| **Prerequisites** | plan 005 merged (develop `3083c24` or later) |
+| **Implementation commits** | (implementer) |
+| **Review** | (link to `docs/reviews/006-install-guide-macos-and-model-download-r1.md`) |
+| **E2E slot** | (implementer) |
+
+## Summary
+
+Make the app usable by someone who clones the repository: it installs on Windows (GPU optional) and macOS (CPU), a command downloads the pretrained detector and feature table from a GitHub Release with checksum checks, and the README gives step-by-step instructions for both systems. Today `uv sync` fails on macOS (no `onnxruntime-gpu` wheel there, CPU `onnxruntime` is excluded) and a fresh clone has no model.
+
+## Concepts (for the user)
+
+A lock file pins exact package versions per operating system. The GPU build of the face-model runtime exists only for Windows and Linux, so a Mac needs the ordinary CPU build: same model, same numbers within rounding, just slower. The trained detector is a small file; publishing it as a release download with a fixed SHA-256 lets anyone check they got exactly the model this report describes.
+
+## Scope
+
+- In: platform-conditional dependencies and lock file; `detector` download command with SHA-256 checks; release-asset helper for the user; README "Install and run" guide for Windows and macOS (plus "Retrain from the dataset" pointer); tests; status docs.
+- Out: Apple CoreML/Metal acceleration, Linux-specific guide beyond a note, a packaged installer or Docker image, retraining, any change to features, model or app behaviour.
+
+## Requirements and acceptance criteria
+
+User decisions 2026-12-01: add macOS support through a plan; distribute the trained detector as a GitHub Release download.
+
+1. **Dependencies (R15).** `pyproject.toml`: `onnxruntime-gpu[cuda,cudnn]` only where `sys_platform != 'darwin'`; on `sys_platform == 'darwin'` the CPU `onnxruntime` in the same 1.32 series. The `override-dependencies` entry for `onnxruntime` is changed so the CPU package resolves on macOS only and stays excluded elsewhere (it would shadow the GPU package). `required-environments` adds macOS on Apple silicon (`sys_platform == 'darwin' and platform_machine == 'arm64'`); Intel Macs are added only if every dependency publishes a cp311 wheel for them (implementer checks; the README states the result). `uv.lock` regenerated; Windows resolution unchanged except the lock metadata (verify package versions with a diff).
+2. **Runtime (R15).** On macOS the face model runs on `CPUExecutionProvider` with the existing CPU notice; `preload_dlls` and CUDA code paths are skipped cleanly. No other code change in the pipeline.
+3. **Detector download (R16; feature-spec §6.1).** `uv run python -m deepfake_detector.detector fetch` downloads the three §6.1 files from the `detector-v1` release to their target folders, writes each via a temp file, checks size and SHA-256 against constants equal to §6.1, and refuses (deleting the temp file) on mismatch; `detector verify` re-checks existing files. Network access only in this command and `weights fetch` (rule 1 unaffected: no user data is sent). Existing correct files are not re-downloaded.
+4. **Release helper.** `uv run python -m deepfake_detector.detector package` copies the three local files into `dist/detector-v1/` (gitignored) after verifying their SHA-256, and prints the exact steps for the user to create the release in the GitHub web UI (tag `detector-v1`, the three files, release notes text with the licence statement from §6.1). The implementer never creates or publishes the release; the user does.
+5. **README "Install and run" (R15).** A section near the top, for someone who has never used Python, with separate Windows and macOS steps: prerequisites (Git or ZIP download, uv install command per OS, macOS extras if needed such as `brew install libomp` for XGBoost — verify), `git clone`, `uv sync`, `weights fetch`, `detector fetch`, `uv run streamlit run app.py`, opening `http://localhost:8501`; expected first-run times and disk space (about 3 GB on Windows with the GPU packages, measured; macOS measured if possible, else estimated and labelled); GPU notes (NVIDIA driver needed for GPU, otherwise automatic CPU fallback); troubleshooting (port in use → `--server.port 8502`, `model missing`, checksum mismatch, slow PyPI); licences (FF++, buffalo_l: non-commercial research). Commands in fenced blocks per shell (PowerShell, zsh).
+6. **Retrain path.** One short README subsection linking the existing "Setup and extraction", "Features and figures" and "Training and results" sections, stating the dataset must be obtained by the user under its own terms.
+7. **No secrets, no data in git (rules 1, 2).** `dist/` is gitignored; nothing under `models/`, `data/`, `dist/` is committed.
+8. **Study later (R13):** the download-and-verify function is added to the README's "Study later" list.
+
+**Edge cases:** release not published yet (clear message naming the release page) · network down mid-download (temp file removed, rerun works) · wrong file served (checksum refusal) · files already present and correct (skipped) · present but different (refused with a message, not overwritten silently; `--force` re-downloads) · macOS without Homebrew libomp if XGBoost needs it (README step + clear import error message) · Windows without NVIDIA GPU (CPU fallback) · path with spaces. Draft/inactive items and access revocation: not applicable.
+
+## Contract changes
+
+- feature-spec §6.1 "Detector release assets" added with this plan (2026-12-01): tag, URL pattern, three files with sizes and SHA-256.
+- Requirements R15, R16 added.
+
+## Design and affected files
+
+- `pyproject.toml`, `uv.lock`: criterion 1. Named in the commit message with reasons (dependency change, tier A).
+- `src/deepfake_detector/detector.py` (new): `fetch`, `verify`, `package` subcommands; reuse the download/verify helpers of `weights.py` (move shared code to one helper, no copy).
+- `src/deepfake_detector/faces.py`: only if needed for criterion 2.
+- `.gitignore`: `dist/`.
+- `README.md`: criteria 5, 6, 8.
+- Tests: checksum pass/refuse, temp-file cleanup on failure, skip when present, refuse when different, `--force`, package refuses a local file with a wrong hash; network mocked. Platform markers: a test that parses `pyproject.toml` and asserts the darwin/non-darwin split.
+
+## Risks
+
+- No Mac is available here: macOS install is verified by lock resolution (`uv lock`, and `uv pip compile --python-platform aarch64-apple-darwin` or `uv sync --dry-run` equivalent) and by code review, not by running the app on a Mac. The plan records this under "Needs manual verification" until someone runs it on a Mac.
+- Distributing a model derived from FaceForensics++ data: research-only terms are stated in the release notes and README (user decision).
+- Changing the lock file could shift Windows package versions: criterion 1 requires a version diff.
+
+**Risk tier:** A — changes dependencies and the GPU stack and adds a model download, listed in `.claude/workflow.md` § Risk tier A.
+
+## Tasks
+
+- [ ] T1 platform-conditional dependencies + lock + tests
+- [ ] T2 `detector.py` fetch/verify/package + tests
+- [ ] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
+- [ ] T4 QA: fresh-clone install on Windows; macOS resolution check
+
+## QA scenarios
+
+| ID | Group | Role / starting data | Steps | Expected result |
+|---|---|---|---|---|
+| Q1 | Normal | fresh clone of the branch into a new folder (Windows) | follow the README Windows steps up to `detector fetch` with the release replaced by a local test server serving the three files | install succeeds; files land in place; checksums verified |
+| Q2 | Normal | Q1 | `uv run streamlit run app.py`, analyse `original/006.mp4` | same probability as on develop (23 %) |
+| Q3 | Normal | develop checkout | `uv lock --check` / version diff of Windows packages | Windows package versions unchanged |
+| Q4 | Variant | lock file | resolve for macOS arm64 (`uv pip compile` / dry run with `--python-platform`) | resolves with CPU `onnxruntime`, no `onnxruntime-gpu`, no CUDA wheels |
+| Q5 | Variant | `CUDA_VISIBLE_DEVICES=-1` on Windows | analyse a video | CPU notice, same probability (stands in for the macOS CPU path) |
+| Q6 | Edge case | test server serves a corrupted file | `detector fetch` | refused, temp file removed, nothing left in target folder |
+| Q7 | Edge case | files already present and correct | `detector fetch` | skipped, message says verified |
+| Q8 | Edge case | server down | `detector fetch` | clear message with the release page URL; rerun works later |
+| Q9 | Edge case | `detector package` with local model | run | `dist/detector-v1/` with 3 files; printed steps match §6.1 |
+| Q10 | Negative & security | after QA | `git status`, `git ls-files` | nothing under `models/`, `data/`, `dist/` tracked |
+| Q11 | Negative & security | code read + network log during Q2 | check | network only during `weights fetch` / `detector fetch`; none while analysing |
+| Q12 🔑 | Normal | README rendered on the branch | user reads the Windows and macOS steps | user confirms they are clear enough for a classmate to follow |
+| Q13 🔑 | Normal | user publishes the `detector-v1` release with the packaged files | `detector fetch` against the real GitHub URL in a fresh folder | downloads and verifies; app runs |
+
+## Open questions
+
+| # | Question (implementer) | Answer (planner with the user) |
+|---|---|---|
+
+## QA results
+
+**Commit tested:** …
+**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+
+| ID | Result | Short evidence |
+|---|---|---|
+| Q1 | Not run yet | |
+
+QA findings:
+
+| # | Kind | Scenario | Symptom | Action | Re-review |
+|---|---|---|---|---|---|
