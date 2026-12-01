@@ -31,6 +31,7 @@
 - **R14 Design guide (user 2026-12-01).** The app's layout, colours, type, components, feedback and accessibility follow `docs/engineering/design-system.md` (ADR-002).
 - **R15 Install on other computers (user 2026-12-01).** Another user can clone the repository from GitHub and run the app on Windows 10/11 (x64, NVIDIA GPU optional) or macOS (CPU only) by following the README.
 - **R16 Pretrained detector download (user 2026-12-01).** The trained detector and training feature table are published as GitHub Release assets with pinned SHA-256 (feature-spec §6.1), so running the app needs no dataset; retraining stays documented.
+- **R17 Presentation notebook (user 2026-12-01).** A Jupyter notebook lets a classmate show a professor how the detector works and how it was trained and evaluated, on the classmate's own Windows or macOS computer, without the dataset (it uses the released feature table and model); no face images are shown.
 
 ### Learning
 

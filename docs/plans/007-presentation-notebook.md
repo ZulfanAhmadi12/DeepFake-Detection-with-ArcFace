@@ -1,0 +1,115 @@
+# Plan 007: Presentation notebook for the development process
+
+## Status
+
+| Field | Value |
+|---|---|
+| **Status** | Ready for implementation |
+| **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
+| **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
+| **Implementation commits** | (implementer) |
+| **Review** | (link to `docs/reviews/007-presentation-notebook-r1.md`) |
+| **E2E slot** | (implementer) |
+
+## Summary
+
+A Jupyter notebook that a classmate can open on their own Windows or macOS computer after following the README install guide, and use to show a professor how the detector works and how it was trained and evaluated. It runs end to end without the FaceForensics++ dataset, using the released feature table and model; an optional part runs the face pipeline live on one video the presenter supplies.
+
+## Concepts (for the user)
+
+The notebook calls the project's own functions instead of copying their code, so what the professor sees is exactly what the app and the report use. Because the dataset and the face embeddings cannot be shared, the notebook starts from the 9 features per video (shared through the release), which is enough to redo the whole training and evaluation live in about two minutes.
+
+## Scope
+
+- In: `notebooks/deepfake_detection_walkthrough.ipynb`; `jupyterlab` in the dev dependency group; a "Presentation notebook" README section; a test that executes the notebook headless on synthetic data and checks it has no stored outputs; study-later line.
+- Out: distributing the dataset, embeddings or face images; changing the pipeline, model or app; slides; a hosted notebook service (Colab, Binder: they would send data off the machine).
+
+## Requirements and acceptance criteria
+
+User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a classmate presenting to the professor, on the classmate's computer.
+
+1. **Audience and tone (R17).** Markdown cells written for a presenter who did not build the project: each section starts with one plain sentence of what it shows and why, ends with what to point out to the professor; English, short sentences, no jargon without a one-line explanation. The 7-step map (frames → faces → ArcFace → similarity → 9 statistics → XGBoost → evaluation) is shown once at the top as a numbered list and each section names its step.
+2. **Setup cell.** Checks, with clear messages and the exact fix command, that the model and feature table exist and verify against feature-spec §6.1 (reuse `detector verify`); reports GPU or CPU. Runs in under 10 seconds.
+3. **Part A, always runnable without the dataset (R6–R8, R16).**
+   1. The data: from the feature table, counts per class, excluded videos and why, frames per video histogram (rebuilds F3's content from `n_valid`).
+   2. The 9 features: real versus deepfake strip plots per feature (rebuilds F2 from the table) and one sentence on skewness.
+   3. Fair evaluation: identity groups (`identity_groups()`), how many groups, and a check that no identity is in two folds.
+   4. Training live: `cross_validate()` with the paper's settings; per-fold and mean ± std accuracy, precision, recall, F1, ROC AUC; pooled confusion matrix. Results must equal `cv_summary` in the released meta to 1e-9 (deterministic), and the notebook asserts this so the presenter can say "reproduced live".
+   5. Final model: train with the meta's `n_estimators`; its predictions equal the released model's on all rows (asserted).
+   6. Comparison with the paper (values from `paper.py`), learning curve (`learning_curve()`), and feature importance; the 511-subset study is behind a flag `RUN_SUBSET_STUDY = False` by default (about a minute; the presenter can switch it on).
+   Total Part A runtime under 3 minutes on a laptop CPU (measured in QA and stated in the notebook).
+4. **Part B, optional live demo on one video (R10).** A cell where the presenter sets `VIDEO_PATH` to a video they are allowed to use (their own recording, or an FF++ file if they have the dataset). It runs `analyze_video()` and shows: frames kept and dropped per reason, the similarity histogram, the 9 features next to the training distribution, the probability with the same lean wording and caveats as the app. If `VIDEO_PATH` is empty the part is skipped with a message. **No frame or face image is ever displayed or saved**; only numbers and charts (Non-negotiable rule 5 and FF++ terms).
+5. **Part C, how it was built.** A short Markdown section: the plan → implement → review → QA workflow, the six plans and what each delivered (links to `docs/plans/` on GitHub), and the main evidence (tests, reviews, determinism), linking the coursework report if the user provides its link. No code.
+6. **Charts.** Matplotlib with the project's style constants (real `#2a78d6`, deepfake `#eb6834`, single series violet `#6250d6`, never violet next to blue), titles that state the finding, axis labels with units.
+7. **Clean committed file (rules 2, 5).** The committed `.ipynb` has no outputs and no execution counts (checked by a test); executed copies go to `reports/notebooks/` (gitignored) via a documented `jupyter nbconvert --execute` command. No absolute paths in the notebook; paths are relative to the repo root (the notebook sets the working directory itself).
+8. **Runs on Windows and macOS (R15).** `uv run jupyter lab` from the repo root opens it; the same cells run on both (macOS on CPU). Commands in the README for both shells.
+9. **Dependency.** `jupyterlab` added to the `dev` dependency group only (named with its reason in the commit message); Windows package versions of runtime dependencies unchanged.
+10. **README.** A "Presentation notebook" section: install (link to the install guide), `uv run python -m deepfake_detector.detector fetch`, `uv run jupyter lab`, which notebook to open, expected run time, how to switch on the subset study and Part B, and a note that no face images are shown.
+11. **Study later (R13):** the notebook is added to the README "Study later" list as the guided tour of the code.
+
+**Edge cases:** model or feature table missing or wrong checksum (setup cell stops with the fix command) · no GPU (CPU message) · `VIDEO_PATH` empty, missing or unreadable (Part B skipped or the app's error text) · video with too few usable frames (app's message) · kernel restarted mid-way (each part re-runs from the setup cell) · running from a different working directory (notebook resolves the repo root). Draft/inactive items and access revocation: not applicable.
+
+## Contract changes
+
+- Requirement R17 added (presentation notebook for a classmate, runs without the dataset).
+- None to feature-spec: the notebook reads §§5, 6.1, 7 as written.
+
+## Design and affected files
+
+- `notebooks/deepfake_detection_walkthrough.ipynb` (new): imports `deepfake_detector` functions; no re-implemented formulas.
+- `pyproject.toml`, `uv.lock`: `jupyterlab` in the dev group.
+- `.gitignore`: `reports/notebooks/` (covered by `reports/` already: verify).
+- `tests/test_notebook.py` (new): (a) the committed notebook has no outputs or execution counts; (b) it executes headless (nbclient, which ships with jupyterlab) against a small synthetic feature table and model in a temp dir, with Part B skipped; marked `slow` if it takes more than 30 seconds.
+- `README.md`: criteria 10, 11.
+
+## Risks
+
+- A classmate's machine may lack the release files: the setup cell must fail clearly, not mid-way.
+- A presenter might display a frame by adding a cell: the README and the Part B text say why not (licence, biometric data).
+- The live CV must match the released meta exactly; any nondeterminism (thread count, library version) is caught by the assertion and documented as a known difference rather than hidden.
+
+**Risk tier:** A — adds a dependency, listed in `.claude/workflow.md` § Risk tier A, and Part B handles a user-supplied face video.
+
+## Tasks
+
+- [ ] T1 dev dependency + notebook Parts A and C
+- [ ] T2 Part B (optional live demo) without images
+- [ ] T3 tests (clean file, headless execution)
+- [ ] T4 README section and study-later line
+- [ ] T5 QA in JupyterLab (browser pane) on Windows; CPU run timing
+
+## QA scenarios
+
+| ID | Group | Role / starting data | Steps | Expected result |
+|---|---|---|---|---|
+| Q1 | Normal | fresh clone + README install + `detector fetch` (local test server) | `uv run jupyter lab`, open the notebook, Run All | Part A completes; Part B skipped with its message; no errors |
+| Q2 | Normal | Q1 | compare live CV and final-model predictions with the released meta and model | assertions pass; numbers equal the report (77.7 ± 3.6 % etc.) |
+| Q3 | Normal | Q1 | read every Markdown cell as a presenter | each section says what it shows and what to point out; terms explained |
+| Q4 | Variant | `RUN_SUBSET_STUDY = True` | Run All | top/bottom subsets equal `feature_subsets.csv` from plan 003 |
+| Q5 | Variant | `VIDEO_PATH` = an FF++ dataset video | run Part B | probability equals the app's for that file; only numbers and charts shown |
+| Q6 | Variant | GPU hidden (`CUDA_VISIBLE_DEVICES=-1`) | Run All | CPU message; Part A time measured and stated; under 3 minutes |
+| Q7 | Edge case | rename `models/detector/` | run setup cell | stops with the `detector fetch` command; nothing else runs |
+| Q8 | Edge case | `VIDEO_PATH` to a missing or unreadable file | run Part B | clear message, notebook continues |
+| Q9 | Edge case | start JupyterLab from `notebooks/` instead of the repo root | Run All | still finds files (repo root resolved) |
+| Q10 | Negative & security | after Q1–Q8 | `git status`, inspect committed `.ipynb` | no outputs, no execution counts, no absolute paths; nothing under `reports/`, `models/`, `data/` tracked |
+| Q11 | Negative & security | executed copy from Q5 | search outputs | no image of a face or frame; no file path of the presenter's video |
+| Q12 🔑 | Normal | Q1 | user (and ideally the classmate) walks through the notebook as if presenting | user confirms a classmate can present it to the professor |
+
+## Open questions
+
+| # | Question (implementer) | Answer (planner with the user) |
+|---|---|---|
+
+## QA results
+
+**Commit tested:** …
+**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+
+| ID | Result | Short evidence |
+|---|---|---|
+| Q1 | Not run yet | |
+
+QA findings:
+
+| # | Kind | Scenario | Symptom | Action | Re-review |
+|---|---|---|---|---|---|
