@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (paused 2026-12-01: Q13 waits for the user; QA findings 1-2 fixed, finding 1 needs a reviewer re-check; branch `claude/plan-005-ui-ux-design-guide-dfcc24`) |
+| **Status** | QA (paused 2026-12-01: Q1-Q13 passed; QA findings 1-2 fixed, finding 1 waits for a reviewer re-check; branch `claude/plan-005-ui-ux-design-guide-dfcc24`) |
 | **References** | requirements R14, R9–R11; ADR-002; contract `docs/engineering/design-system.md` (all sections); plan 004 § Copy and § Charts (unchanged unless listed below) |
 | **Prerequisites** | plan 004 at QA passed **and merged into develop** (this plan restyles its `app.py`, config and charts) |
 | **Implementation commits** | `dcd2811..HEAD` of `claude/plan-005-ui-ux-design-guide-dfcc24` (after rebase onto develop `dcd2811`): `17f4997` feat(005), then the QA fix commit `fix(005): QA` |
@@ -138,7 +138,7 @@ Test videos: only FF++ C23 files from `data/ff-c23/`.
 | Q10 | Passed | After Analyse, a junk upload and a Stop mid-analysis: no `deepfake-check-*` folder in the temp dir; plan 004 privacy tests pass; no file name or path in the server log. After Stop the page keeps the frozen progress bar, running caption and disabled button until the next interaction (review r1 finding 1, carried Low). |
 | Q11 | Passed | All requests to localhost:8504 (plus the QA file server); fonts from Streamlit static; no `unsafe_allow_html`, `st.html`, `<style>` or URLs in UI files; `[server]`/`[browser]`/`[client]` unchanged. |
 | Q12 | Passed | `git status` shows only plan files; nothing under `data/`, `models/`, `reports/`, `docs/papers/`, `samples/` tracked (all gitignored). |
-| Q13 🔑 | Needs manual verification | Waits for the user: analyse a dataset video and confirm the page is calm, clear and ready for the coursework demo. |
+| Q13 🔑 | Passed | User analysed a dataset video on localhost:8504 and confirmed (2026-12-01): "Q13 confirmed". |
 
 QA findings:
 

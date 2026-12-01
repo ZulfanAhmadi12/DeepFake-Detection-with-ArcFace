@@ -11,7 +11,7 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 
 ## Next actions
 
-- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) passed QA on branch `claude/plan-004-streamlit-detector-app`; the user merges it into develop. Carried Lows for a later plan: mobile chart width, review r2 #7 (copy-to-temp `OSError` text) and #8 (stale-folder cleanup with two servers). Plan 005 (UI/UX per design guide, tier A) is in QA (review r1: Go to QA): Q1-Q12 passed, two QA findings fixed (finding 1 needs a reviewer re-check), Q13 waits for the user.
+- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) passed QA on branch `claude/plan-004-streamlit-detector-app`; the user merges it into develop. Carried Lows for a later plan: mobile chart width, review r2 #7 (copy-to-temp `OSError` text) and #8 (stale-folder cleanup with two servers). Plan 005 (UI/UX per design guide, tier A) is in QA (review r1: Go to QA): Q1-Q13 passed (Q13 confirmed by the user), two QA findings fixed; QA finding 1 waits for a reviewer re-check.
 
 ## E2E slot
 
@@ -20,4 +20,4 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 
 ## Needs manual verification
 
-- Plan 005 Q13 (user): analyse a dataset video on the QA app (localhost:8504) and confirm the page is calm, clear and ready for the coursework demo.
+- None.
