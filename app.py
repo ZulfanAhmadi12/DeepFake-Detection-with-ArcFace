@@ -15,6 +15,7 @@ import json
 from typing import Any
 
 import streamlit as st
+from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from deepfake_detector import analyze, result, weights
 from deepfake_detector import app_support as support
@@ -41,6 +42,12 @@ def load_detector() -> support.Detector:
 
 
 @st.cache_resource(show_spinner=False)
+def remove_stale_temp() -> None:
+    """Once per server start: delete temp folders an earlier run could not (P4 notice)."""
+    support.remove_stale_temp()
+
+
+@st.cache_resource(show_spinner=False)
 def load_face_model() -> FaceModel:
     return FaceModel(weights.DEFAULT_MODELS_DIR)  # WeightsError is not cached either
 
@@ -60,6 +67,9 @@ def run_analysis(upload: Any) -> dict[str, Any]:
         model = load_face_model()
     except weights.WeightsError:
         return error(text.ERROR_WEIGHTS_MISSING)
+    except Exception:
+        # onnxruntime / CUDA / InsightFace start-up failure (review r1 finding 3, P4 text).
+        return error(text.ERROR_FACE_MODEL)
     cpu = not support.uses_gpu(model.providers)
     if cpu:
         st.info(text.NOTICE_CPU, icon=":material/memory:")
@@ -73,20 +83,34 @@ def run_analysis(upload: Any) -> dict[str, Any]:
         else:
             bar.progress(0.0, text=text.STEP_READING)
 
-    try:
-        upload.seek(0)
-        with support.temporary_video(upload, support.upload_suffix(upload.name)) as path:
-            analysis = analyze.analyze_video(path, model.analyse, on_progress=on_progress)
-    except analyze.TooLongError:
-        return error(text.ERROR_TOO_LONG)
-    except VideoError:
-        return error(text.ERROR_UNREADABLE)
-    except Exception:
-        # A decoder or face-model failure on the video's frames: shown as unreadable, with no
-        # details (they could hold a path). Streamlit's Stop/rerun are BaseException and pass.
-        return error(text.ERROR_UNREADABLE)
-    finally:
-        bar.empty()
+    upload.seek(0)
+    analysis: AnalysisResult | None = None
+    failure: str | None = None
+    with support.temporary_video(upload, support.upload_suffix(upload.name)) as temp:
+        # Only the analysis is inside this try; deleting the temp folder happens when the
+        # `with` ends and never raises (review r1 finding 2). Stop/rerun are BaseException.
+        try:
+            analysis = analyze.analyze_video(temp.path, model.analyse, on_progress=on_progress)
+        except analyze.TooLongError:
+            failure = text.ERROR_TOO_LONG
+        except VideoError:
+            failure = text.ERROR_UNREADABLE
+        except Exception:
+            # A decoder or face-model failure on the video's frames: shown as unreadable, with
+            # no details (they could hold a path).
+            failure = text.ERROR_UNREADABLE
+    bar.empty()
+    outcome = scored(analysis, failure, detector, cpu)
+    outcome["temp_left"] = not temp.removed
+    return outcome
+
+
+def scored(
+    analysis: AnalysisResult | None, failure: str | None, detector: support.Detector, cpu: bool
+) -> dict[str, Any]:
+    """Turn an analysis (or its failure text) into the outcome: an error or the scored result."""
+    if failure is not None or analysis is None:
+        return error(failure or text.ERROR_UNREADABLE)
     if analysis.status == STATUS_NOT_ENOUGH_FRAMES:
         return error(text.ERROR_TOO_FEW.format(kept=f"{analysis.kept:,}"))
     if analysis.status != STATUS_OK or analysis.values is None:
@@ -159,6 +183,7 @@ def clear_outcome() -> None:
 st.set_page_config(page_title=text.PAGE_TITLE, page_icon=":material/face:")
 state = st.session_state
 state.setdefault("upload_round", 0)
+remove_stale_temp()
 
 st.title(text.PAGE_TITLE)
 st.markdown(text.INTRO)
@@ -171,13 +196,23 @@ upload = st.file_uploader(
 )
 st.caption(text.PRIVACY)
 if st.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
-    state.outcome = run_analysis(upload)
-    # A new uploader key makes Streamlit drop the uploaded file from memory (criterion 10).
-    state.upload_round += 1
+    ctx = get_script_run_ctx()
+    try:
+        if ctx is None or upload is None:  # not reachable under `streamlit run`
+            state.outcome = error(text.ERROR_UNREADABLE)
+        else:
+            # Drop the upload from Streamlit's server memory however the analysis ends.
+            with support.released_upload(ctx.uploaded_file_mgr, ctx.session_id, upload.file_id):
+                state.outcome = run_analysis(upload)
+    finally:
+        # A new uploader key also clears the widget in the browser (criterion 10).
+        state.upload_round += 1
     st.rerun()
 
 outcome = state.get("outcome")
 if outcome is not None:
+    if outcome.get("temp_left"):
+        st.warning(text.NOTICE_TEMP_LEFT, icon=":material/delete:")
     if "error" in outcome:
         st.error(outcome["error"], icon=":material/error:")
     else:

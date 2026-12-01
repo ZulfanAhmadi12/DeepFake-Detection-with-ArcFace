@@ -9,6 +9,7 @@ from __future__ import annotations
 
 import shutil
 import tempfile
+import time
 from collections.abc import Iterator, Mapping
 from contextlib import contextmanager
 from dataclasses import dataclass
@@ -31,6 +32,8 @@ VIDEO_TYPES = ("mp4", "mov", "avi", "mkv")
 MAX_UPLOAD_MB = 200
 DEFAULT_TABLE = featurize.DEFAULT_OUT
 TEMP_PREFIX = "deepfake-check-"
+CLEANUP_RETRIES = 1
+CLEANUP_WAIT_S = 0.5
 
 # Model loading outcomes, each mapped to one § Copy error in app.py.
 MODEL_OK = "ok"
@@ -52,20 +55,83 @@ def upload_suffix(name: str) -> str:
     return f".{ext}" if ext in VIDEO_TYPES else ""
 
 
-@contextmanager
-def temporary_video(data: IO[bytes], suffix: str) -> Iterator[Path]:
-    """Copy the upload into a fresh temporary directory and yield the file's path.
+@dataclass
+class TempVideo:
+    """The temporary copy of one upload. ``removed`` is set when its block ends: False means the
+    folder could not be deleted (shown with the P4 notice; the next app start removes it)."""
 
-    The directory and everything in it is removed when the block ends: after success, after an
-    exception, and after Streamlit's stop/rerun exceptions. The file is named ``video<suffix>``,
-    never after the user's file. Callers must close the decoder inside the block (``Video`` is a
-    context manager) so Windows can delete the file.
+    path: Path
+    removed: bool = False
+
+
+def remove_folder(folder: Path) -> bool:
+    """Delete ``folder`` and its contents; retry once after a short wait (Windows may still hold
+    a just-written file, e.g. during an antivirus scan). Never raises; True when it is gone."""
+    for attempt in range(1 + CLEANUP_RETRIES):
+        try:
+            shutil.rmtree(folder)
+        except FileNotFoundError:
+            return True
+        except OSError:
+            if attempt < CLEANUP_RETRIES:
+                time.sleep(CLEANUP_WAIT_S)
+            continue
+        return True
+    return not folder.exists()
+
+
+@contextmanager
+def temporary_video(data: IO[bytes], suffix: str) -> Iterator[TempVideo]:
+    """Copy the upload into a fresh temporary folder and yield it as :class:`TempVideo`.
+
+    The folder is deleted when the block ends: after success, after an exception, and after
+    Streamlit's stop/rerun exceptions. Deleting never raises, so it can neither hide the block's
+    own exception nor turn a finished analysis into an error; check ``removed`` afterwards. The
+    file is named ``video<suffix>``, never after the user's file. Callers must close the decoder
+    inside the block (``Video`` is a context manager) so Windows can delete the file.
     """
-    with tempfile.TemporaryDirectory(prefix=TEMP_PREFIX) as folder:
-        path = Path(folder) / f"video{suffix}"
-        with path.open("wb") as out:
+    folder = Path(tempfile.mkdtemp(prefix=TEMP_PREFIX))
+    temp = TempVideo(folder / f"video{suffix}")
+    try:
+        with temp.path.open("wb") as out:
             shutil.copyfileobj(data, out)
-        yield path
+        yield temp
+    finally:
+        temp.removed = remove_folder(folder)
+
+
+def remove_stale_temp(root: Path | None = None) -> int:
+    """Delete ``deepfake-check-*`` folders left in the temp dir by an earlier run (a crash, a
+    killed server or a failed cleanup). Run once at app start; returns how many were removed."""
+    base = Path(tempfile.gettempdir()) if root is None else root
+    return sum(remove_folder(p) for p in base.glob(f"{TEMP_PREFIX}*") if p.is_dir())
+
+
+# --------------------------------------------------------------------------------------------
+# Upload held by Streamlit
+
+
+@contextmanager
+def released_upload(manager: Any, session_id: str, file_id: str) -> Iterator[None]:
+    """Remove the upload from Streamlit's server-side storage when the block ends, also after
+    an error or Stop (review r1 finding 1). A new uploader key alone does not free it: in
+    Streamlit 1.67 ``MemoryUploadedFileManager`` drops a file only on ``remove_file`` (the
+    uploader's delete button) or at session end.
+
+    ``remove_file`` is internal API of the runtime class, checked on Streamlit 1.67.0, and is
+    not declared by the public ``UploadedFileManager`` protocol. If a manager lacks it, all of
+    this session's files are removed with the protocol's ``remove_session_files`` instead (the
+    app has one uploader), so the release never silently does nothing. Removing an unknown id
+    is a no-op, so calling this twice is safe.
+    """
+    try:
+        yield
+    finally:
+        remove = getattr(manager, "remove_file", None)
+        if callable(remove):
+            remove(session_id, file_id)
+        else:
+            manager.remove_session_files(session_id)
 
 
 # --------------------------------------------------------------------------------------------

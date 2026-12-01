@@ -7,6 +7,7 @@ from __future__ import annotations
 
 import tempfile
 from collections.abc import Iterator
+from contextlib import contextmanager
 from pathlib import Path
 from typing import Any, ClassVar
 from unittest.mock import patch
@@ -126,11 +127,13 @@ def test_result_page(make_video: MakeVideo) -> None:
     assert app_text.REFERENCE_HIDDEN in page  # no training table in this test
     assert not at.error
     assert at.get("download_button")
-    # The uploader was reset (new key), so Streamlit no longer holds the upload.
+    # The browser-side widget was reset (new key); the server-side copy is checked in
+    # test_upload_released_from_streamlit_storage.
     assert at.file_uploader[0].value is None
     assert "outcome" in at.session_state
     outcome = at.session_state["outcome"]
-    assert set(outcome) == {"analysis", "p", "cpu"}
+    assert set(outcome) == {"analysis", "p", "cpu", "temp_left"}
+    assert outcome["temp_left"] is False
 
 
 def test_result_with_training_reference(make_video: MakeVideo) -> None:
@@ -217,3 +220,46 @@ def test_no_temp_folder_left(make_video: MakeVideo) -> None:
     run_app(video_bytes(make_video))
     run_app(b"junk", name="junk.mp4")
     assert ours() == before
+
+
+def test_face_model_start_failure(make_video: MakeVideo) -> None:
+    def broken(models_dir: Path, prefer_gpu: bool = True) -> None:
+        raise RuntimeError("CUDA DLL failed")  # not a WeightsError
+
+    at = run_app(video_bytes(make_video), face_model=broken)
+    assert [e.value for e in at.error] == [app_text.ERROR_FACE_MODEL]
+    assert at.file_uploader[0].value is None  # reset in the finally
+
+
+def test_temp_left_notice(make_video: MakeVideo, monkeypatch: pytest.MonkeyPatch) -> None:
+    created: list[Path] = []
+    real_remove = app_support.remove_folder
+
+    def cannot_remove(folder: Path) -> bool:
+        created.append(folder)
+        return False
+
+    monkeypatch.setattr(app_support, "remove_folder", cannot_remove)
+    at = run_app(video_bytes(make_video))
+    assert [w.value for w in at.warning if w.value == app_text.NOTICE_TEMP_LEFT]
+    assert "80 % estimated chance" in texts(at)  # the finished result is kept
+    for folder in created:
+        real_remove(folder)
+
+
+def test_upload_released_from_streamlit_storage(make_video: MakeVideo) -> None:
+    """Review r1 finding 1: after Analyse, Streamlit's file manager no longer holds the bytes."""
+    real = app_support.released_upload
+    seen: list[bool] = []
+
+    @contextmanager
+    def spy(manager: Any, session_id: str, file_id: str) -> Iterator[None]:
+        assert manager.get_files(session_id, [file_id])  # held during the analysis
+        with real(manager, session_id, file_id):
+            yield
+        seen.append(manager.get_files(session_id, [file_id]) == [])
+
+    with patch("deepfake_detector.app_support.released_upload", spy):
+        run_app(video_bytes(make_video))
+        run_app(b"junk", name="junk.mp4")
+    assert seen == [True, True]

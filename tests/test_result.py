@@ -8,9 +8,11 @@ from typing import Any
 import numpy as np
 import pytest
 
-from deepfake_detector import app_text, result
+from deepfake_detector import analyze, app_support, app_text, result
 from deepfake_detector.analyze import AnalysisResult
 from deepfake_detector.features import FEATURE_NAMES, STATUS_OK
+from deepfake_detector.figures import SIM_LOW
+from deepfake_detector.filters import MIN_VALID_FRAMES
 from deepfake_detector.paper import PAPER_TABLE1
 
 META: dict[str, Any] = {
@@ -135,3 +137,33 @@ def test_download_payload_unknown_fps() -> None:
     assert (
         result.download_payload(analysis(100, 100, fps=0.0), 0.5, META, "x")["duration_s"] is None
     )
+
+
+# --- review r1 findings 4, 5 and 6 -------------------------------------------------------------
+
+
+@pytest.mark.parametrize(
+    ("p", "lean"), [(0.34, "real"), (0.35, "uncertain"), (0.65, "uncertain"), (0.66, "deepfake")]
+)
+def test_lean_edges_on_shown_percent(p: float, lean: str) -> None:
+    assert result.lean(p) == lean  # P2: bands apply to the shown whole percent 34/35/65/66
+
+
+@pytest.mark.parametrize(("x", "shown"), [(0.765, 77), (0.125, 13), (0.775, 78), (0.7649, 76)])
+def test_whole_percent_rounds_exact_halves_up(x: float, shown: int) -> None:
+    assert result.whole_percent(x) == shown
+
+
+def test_cv_accuracy_rounds_half_up() -> None:
+    meta = {**META, "cv_summary": {"accuracy": {"mean": 0.765, "std": 0.0}}}
+    assert "right about 77 % of the time" in result.caveats(analysis(3000, 3000), meta).training
+
+
+def test_numbers_in_fixed_copy_match_their_constants() -> None:
+    frames = [n for n, _, _ in PAPER_TABLE1]
+    assert f"up to {app_support.MAX_UPLOAD_MB} MB" in app_text.UPLOADER_LABEL
+    assert f"more than {analyze.MAX_FRAMES:,} frames" in app_text.ERROR_TOO_LONG
+    assert f"at least {MIN_VALID_FRAMES} are needed" in app_text.ERROR_TOO_FEW
+    assert f"at {min(frames)} frames" in app_text.CAVEAT_SHORT
+    assert f"at {max(frames):,}." in app_text.CAVEAT_SHORT
+    assert f"below {SIM_LOW}" in app_text.HISTOGRAM_BELOW_NOTE

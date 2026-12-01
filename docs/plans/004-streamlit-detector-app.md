@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review (implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `d007714`, 2026-12-01) |
+| **Status** | Review (r1 fixes done 2026-12-01; reviewer re-checks findings 1-2 before QA). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `fd3a977` |
 | **References** | requirements R9, R10, R11, R12, R13; contract `docs/engineering/feature-spec.md` §§1–3, 5; ADR-001; Non-negotiable rules 1–5 (`.claude/workflow.md`) |
 | **Prerequisites** | plan 003 at QA passed and merged into develop (done 2026-12-01); `models/detector/detector_v1.json` + `.meta.json` and `data/features/features_v1.csv` exist in the main checkout (rebuilt 2026-12-01, model byte-identical to plan 003 QA) |
-| **Implementation commits** | `d007714..HEAD` of `claude/plan-004-streamlit-detector-app` (one commit: feat(004)) |
-| **Review** | (link to `docs/reviews/004-streamlit-detector-app-r1.md`) |
+| **Implementation commits** | Implementation `fd3a977..b898236` (feat(004)); review r1 fixes: one `fix(004)` commit, parent `b898236` |
+| **Review** | [r1](../reviews/004-streamlit-detector-app-r1.md): Fix first; all 6 findings fixed |
 | **E2E slot** | (implementer) |
 
 ## Summary

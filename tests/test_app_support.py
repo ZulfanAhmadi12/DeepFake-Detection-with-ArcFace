@@ -4,10 +4,13 @@ from __future__ import annotations
 
 import io
 import json
+import shutil
 from pathlib import Path
 
 import numpy as np
 import pytest
+from streamlit.runtime.memory_uploaded_file_manager import MemoryUploadedFileManager
+from streamlit.runtime.uploaded_file_manager import UploadedFileRec
 
 from deepfake_detector import app_support, training, weights
 from deepfake_detector.faces import CPU, CUDA
@@ -20,19 +23,19 @@ from .conftest import write_feature_table
 
 
 def test_temporary_video_removed_after_success() -> None:
-    with app_support.temporary_video(io.BytesIO(b"abc"), ".mp4") as path:
-        assert path.read_bytes() == b"abc"
-        assert path.name == "video.mp4"
-        folder = path.parent
-    assert not folder.exists()
+    with app_support.temporary_video(io.BytesIO(b"abc"), ".mp4") as temp:
+        assert temp.path.read_bytes() == b"abc"
+        assert temp.path.name == "video.mp4"
+        folder = temp.path.parent
+    assert temp.removed and not folder.exists()
 
 
 def test_temporary_video_removed_after_exception() -> None:
     with (
         pytest.raises(RuntimeError, match="boom"),
-        app_support.temporary_video(io.BytesIO(b"abc"), "") as path,
+        app_support.temporary_video(io.BytesIO(b"abc"), "") as temp,
     ):
-        folder = path.parent
+        folder = temp.path.parent
         raise RuntimeError("boom")
     assert not folder.exists()
 
@@ -151,3 +154,105 @@ def test_feature_chart_builds(trained: tuple[Path, Path]) -> None:
     assert spec["columns"] == 3
     assert spec["resolve"]["scale"]["y"] == "independent"
     assert "video_id" not in json.dumps(spec)
+
+
+# --- review r1 findings 1 and 2 ----------------------------------------------------------------
+
+
+def test_cleanup_retries_once_after_a_locked_file(monkeypatch: pytest.MonkeyPatch) -> None:
+    real_rmtree = shutil.rmtree
+    calls: list[int] = []
+
+    def locked_once(path: Path) -> None:
+        calls.append(1)
+        if len(calls) == 1:
+            raise PermissionError(32, "in use")
+        real_rmtree(path)
+
+    monkeypatch.setattr(app_support.shutil, "rmtree", locked_once)
+    monkeypatch.setattr(app_support, "CLEANUP_WAIT_S", 0.0)
+    with app_support.temporary_video(io.BytesIO(b"abc"), ".mp4") as temp:
+        folder = temp.path.parent
+    assert len(calls) == 2 and temp.removed and not folder.exists()
+
+
+def test_failed_cleanup_is_reported_not_raised(monkeypatch: pytest.MonkeyPatch) -> None:
+    def locked(path: Path) -> None:
+        raise PermissionError(32, "in use")
+
+    real_rmtree = shutil.rmtree
+    monkeypatch.setattr(app_support.shutil, "rmtree", locked)
+    monkeypatch.setattr(app_support, "CLEANUP_WAIT_S", 0.0)
+    with app_support.temporary_video(io.BytesIO(b"abc"), ".mp4") as temp:
+        folder = temp.path.parent
+    assert not temp.removed and folder.exists()
+    # The block's own error still comes through even when cleanup fails.
+    with (
+        pytest.raises(RuntimeError, match="analysis"),
+        app_support.temporary_video(io.BytesIO(b"x"), "") as temp2,
+    ):
+        raise RuntimeError("analysis")
+    assert not temp2.removed
+    real_rmtree(folder)
+    real_rmtree(temp2.path.parent)
+
+
+def test_remove_stale_temp_only_touches_our_folders(tmp_path: Path) -> None:
+    (tmp_path / f"{app_support.TEMP_PREFIX}old").mkdir()
+    (tmp_path / f"{app_support.TEMP_PREFIX}old" / "video.mp4").write_bytes(b"x")
+    (tmp_path / "other-folder").mkdir()
+    assert app_support.remove_stale_temp(tmp_path) == 1
+    assert [p.name for p in tmp_path.iterdir()] == ["other-folder"]
+
+
+def _manager_with_file() -> MemoryUploadedFileManager:
+    manager = MemoryUploadedFileManager("/upload")
+    manager.add_file("s1", UploadedFileRec("f1", "clip.mp4", "video/mp4", b"video bytes"))
+    manager.add_file("s1", UploadedFileRec("f2", "other.mp4", "video/mp4", b"kept"))
+    assert manager.get_files("s1", ["f1"])
+    return manager
+
+
+def _released(manager: MemoryUploadedFileManager) -> bool:
+    return manager.get_files("s1", ["f1"]) == [] and len(manager.get_files("s1", ["f2"])) == 1
+
+
+def test_released_upload_after_success() -> None:
+    manager = _manager_with_file()
+    with app_support.released_upload(manager, "s1", "f1"):
+        assert manager.get_files("s1", ["f1"])  # still there while analysing
+    assert _released(manager)
+
+
+@pytest.mark.parametrize("exc", [RuntimeError("analysis failed"), KeyboardInterrupt()])
+def test_released_upload_after_error_and_stop(exc: BaseException) -> None:
+    # KeyboardInterrupt stands for Streamlit's StopException: a BaseException, not an Exception.
+    manager = _manager_with_file()
+    with pytest.raises(type(exc)), app_support.released_upload(manager, "s1", "f1"):
+        raise exc
+    assert _released(manager)
+
+
+def test_released_upload_twice_is_harmless() -> None:
+    manager = _manager_with_file()
+    with app_support.released_upload(manager, "s1", "f1"):
+        pass
+    with app_support.released_upload(manager, "s1", "f1"):
+        pass
+    assert _released(manager)
+
+
+def test_released_upload_falls_back_to_session_files() -> None:
+    class ProtocolOnly:
+        """Has only the public UploadedFileManager methods (no remove_file)."""
+
+        def __init__(self) -> None:
+            self.removed: list[str] = []
+
+        def remove_session_files(self, session_id: str) -> None:
+            self.removed.append(session_id)
+
+    manager = ProtocolOnly()
+    with app_support.released_upload(manager, "s1", "f1"):
+        pass
+    assert manager.removed == ["s1"]

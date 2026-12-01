@@ -96,6 +96,13 @@ REFERENCE_HIDDEN = (
     "model."
 )
 
-# Not in § Copy: plan 004 § Charts asks for a caption note when pairs fall below the
-# histogram's 0.4 axis start, without giving its wording.
+# § Copy rows added by the planner for review r1 (P3, P4).
 HISTOGRAM_BELOW_NOTE = "{n} frame pairs with a similarity below 0.4 are counted but not drawn."
+NOTICE_TEMP_LEFT = (
+    "A temporary copy of your video couldn't be deleted. It will be removed the next time the "
+    "app starts."
+)
+ERROR_FACE_MODEL = (
+    "The face model couldn't start. Restart the app; if it keeps happening, run `uv run python "
+    "-m deepfake_detector.weights verify`."
+)

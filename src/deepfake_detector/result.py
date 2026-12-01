@@ -35,11 +35,17 @@ LEAN_TEXT = {
 }
 
 
+def whole_percent(x: float) -> int:
+    """A fraction as a whole percent, rounded half up. ``x * 100`` is first rounded to 9
+    decimals so float noise cannot move an exact half (0.765 * 100 is 76.49999999999999)."""
+    return math.floor(round(x * 100, 9) + 0.5)
+
+
 def percent(p: float) -> int:
     """P(deepfake) as the whole percent shown on screen, rounded half up."""
     if not 0.0 <= p <= 1.0:
         raise ValueError("probability must be in [0, 1]")
-    return math.floor(p * 100 + 0.5)
+    return whole_percent(p)
 
 
 def lean(p: float) -> str:
@@ -92,7 +98,7 @@ def caveats(analysis: AnalysisResult, meta: Mapping[str, Any]) -> Caveats:
     """Caveat texts for one result; every number comes from the analysis, the model's meta file
     (feature-spec §5) or ``PAPER_TABLE1``."""
     n_train = sum(int(n) for n in meta["n_train"].values())
-    cv_accuracy = round(100 * float(meta["cv_summary"]["accuracy"]["mean"]))
+    cv_accuracy = whole_percent(float(meta["cv_summary"]["accuracy"]["mean"]))
     short = None
     if analysis.kept < SHORT_VIDEO_FRAMES:
         frames = [n for n, _, _ in PAPER_TABLE1]
