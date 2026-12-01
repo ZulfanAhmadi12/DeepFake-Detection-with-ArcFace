@@ -15,13 +15,21 @@ uploads anything: it prepares the files and prints the steps for the user to pub
 from __future__ import annotations
 
 import argparse
+import http.client
 import shutil
 import sys
+import urllib.error
 from dataclasses import dataclass
 from pathlib import Path
 from urllib.parse import urlsplit
 
-from .download import DownloadTooLargeError, download, sha256_file
+from .download import (
+    GITHUB_HOSTS,
+    DownloadTooLargeError,
+    RedirectRefusedError,
+    download,
+    sha256_file,
+)
 
 REPOSITORY = "ZulfanAhmadi12/DeepFake-Detection-with-ArcFace"
 RELEASE_TAG = "detector-v1"
@@ -30,6 +38,8 @@ BASE_URL = f"https://github.com/{REPOSITORY}/releases/download/{RELEASE_TAG}"
 NEW_RELEASE_PAGE = f"https://github.com/{REPOSITORY}/releases/new"
 PACKAGE_DIR = Path("dist") / RELEASE_TAG
 TEMP_SUFFIX = ".download"
+NETWORK_ERRORS = (urllib.error.URLError, TimeoutError, ConnectionError, http.client.HTTPException)
+"""Errors that mean the network or server failed; other ``OSError`` s are local (disk, folder)."""
 
 
 @dataclass(frozen=True)
@@ -111,17 +121,26 @@ def fetch_asset(asset: Asset, root: Path, base_url: str = BASE_URL, force: bool 
                 f"{target} exists but differs from the release ({problem}). It was not "
                 "replaced. Move it away, or rerun with --force to download the release file."
             )
-    target.parent.mkdir(parents=True, exist_ok=True)
     temp = target.with_name(target.name + TEMP_SUFFIX)
-    url = f"{_check_base_url(base_url)}/{asset.name}"
+    base = _check_base_url(base_url)
+    url = f"{base}/{asset.name}"
+    # The default release URL may only redirect to GitHub's hosts; a --base-url is the user's
+    # own choice of server (review 006-r1 #1). The pinned hash protects integrity either way.
+    allowed_hosts = GITHUB_HOSTS if base == BASE_URL else None
     try:
+        target.parent.mkdir(parents=True, exist_ok=True)
         try:
-            download(url, temp, max_bytes=asset.size)
+            download(url, temp, max_bytes=asset.size, allowed_hosts=allowed_hosts)
         except DownloadTooLargeError as exc:
             raise DetectorError(
                 f"{asset.name}: the server sent a different file ({exc}). Nothing was saved."
             ) from exc
-        except OSError as exc:  # URLError, HTTPError (e.g. 404), timeouts, resets
+        except RedirectRefusedError as exc:
+            raise DetectorError(
+                f"{asset.name}: the server redirected somewhere this command does not follow "
+                f"({exc}). Nothing was saved."
+            ) from exc
+        except NETWORK_ERRORS as exc:  # incl. HTTPError (e.g. 404), timeouts, resets
             raise DetectorError(
                 f"could not download {asset.name} ({exc}). Check your internet connection and "
                 f"that the release exists: {RELEASE_PAGE} . Rerun the command to try again."
@@ -133,6 +152,11 @@ def fetch_asset(asset: Asset, root: Path, base_url: str = BASE_URL, force: bool 
                 f"({problem}). Nothing was saved."
             )
         temp.replace(target)
+    except OSError as exc:  # local: permission denied, disk full, folder cannot be created
+        raise DetectorError(
+            f"could not write {target.parent} ({exc}). Check that the folder is writable and the "
+            "disk has free space, then rerun the command."
+        ) from exc
     finally:
         temp.unlink(missing_ok=True)
     return f"{asset.name}: downloaded, verified"

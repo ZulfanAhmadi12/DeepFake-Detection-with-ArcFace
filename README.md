@@ -55,8 +55,9 @@ one block at a time and press Enter.
    Without Git: on the GitHub page click **Code → Download ZIP**, unzip it, and `cd` into the
    unzipped folder, for example `cd "$HOME\Downloads\DeepFake-Detection-with-ArcFace-main"`.
 
-3. **Install Python and the packages** (about 1.7 GB download; it continues where it stopped
-   if you run it again):
+3. **Install Python and the packages** (about 1.7 GB download). If it is interrupted, run it
+   again: packages that finished downloading are kept, so it skips them (a package that was cut
+   off halfway starts again from the beginning):
 
    ```powershell
    uv sync
@@ -175,6 +176,9 @@ speed has not been measured yet.
 - **The app says the face model isn't downloaded:** run the `weights fetch` step.
 - **The app says the detector model isn't set up yet:** run the `detector fetch` step. (The
   message also mentions `train`; that is only for retraining from the dataset, see below.)
+- **The app says the saved detector doesn't match this version of the app:** run
+  `uv run python -m deepfake_detector.detector fetch --force` to get the matching model (or
+  retrain), then reload the page.
 - **`detector fetch` says a file "exists but differs from the release":** you already have a
   different model there, for example one you trained yourself. It is not replaced. Move it
   away, or run `uv run python -m deepfake_detector.detector fetch --force` to replace it with the
@@ -185,12 +189,19 @@ speed has not been measured yet.
 - **`detector fetch` says it "could not download":** check your internet connection and that the
   release page it names opens in your browser, then run the command again. Files that were
   already downloaded and checked are kept.
+- **`detector fetch` says it "could not write" a folder:** the problem is on your computer, not
+  the internet: check that the project folder is not read-only and that the disk has free
+  space, then run the command again.
+- **`detector fetch` says the server "redirected somewhere this command does not follow":** the
+  download was sent to a host outside GitHub or to plain `http`, and was refused. Nothing was
+  saved; try again later, and open an issue on GitHub if it keeps happening.
 - **`uv run python -m deepfake_detector.detector verify`** re-checks the three files at any time
   (`weights verify` does the same for the face model).
 - **Mac: "XGBoost Library (libxgboost.dylib) could not be loaded":** run `brew install libomp`
   (step 2), then start the app again.
 - **Windows: `uv sync` is very slow or stops:** most of the download is NVIDIA's GPU libraries
-  (about 1.2 GB). Run `uv sync` again and it continues; see
+  (about 1.2 GB). Run `uv sync` again: packages that finished downloading are kept and skipped,
+  but one that was cut off halfway starts again from zero. See
   `docs/status/LESSONS_LEARNED.md` ("Dependencies and GPU stack") for a faster workaround.
 
 ### Licences of the downloads

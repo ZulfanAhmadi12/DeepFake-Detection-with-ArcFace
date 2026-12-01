@@ -14,7 +14,7 @@ import zlib
 from pathlib import Path
 
 from .download import CHUNK as _CHUNK
-from .download import download, sha256_file
+from .download import GITHUB_HOSTS, download, sha256_file
 
 BUFFALO_L_URL = "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip"
 BUFFALO_L_SIZE = 288_621_354
@@ -119,7 +119,7 @@ def fetch(models_dir: Path = DEFAULT_MODELS_DIR) -> Path:
     archive = archive_path(models_dir)
     if not archive.is_file():
         print(f"Downloading {BUFFALO_L_URL}")
-        download(BUFFALO_L_URL, archive)
+        download(BUFFALO_L_URL, archive, allowed_hosts=GITHUB_HOSTS)
     actual = sha256_file(archive)
     print(f"SHA-256 {ARCHIVE_NAME}: {actual} ({archive.stat().st_size} bytes)")
     if actual != BUFFALO_L_SHA256:

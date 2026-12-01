@@ -4,6 +4,7 @@
 from __future__ import annotations
 
 import hashlib
+import http.client
 import io
 import re
 import urllib.error
@@ -44,22 +45,22 @@ def serve(monkeypatch: pytest.MonkeyPatch, files: dict[str, bytes] | None = None
     served = {name: data for name, (_, data) in FILES.items()} if files is None else files
     requested: list[str] = []
 
-    def urlopen(url: str, timeout: float = 0) -> _Response:
+    def urlopen(url: str, allowed_hosts: object = None, timeout: float = 0) -> _Response:
         requested.append(url)
         name = url.rsplit("/", 1)[-1]
         if name not in served:
             raise urllib.error.HTTPError(url, 404, "Not Found", {}, None)
         return _Response(served[name])
 
-    monkeypatch.setattr(download.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(download, "open_url", urlopen)
     return requested
 
 
 def offline(monkeypatch: pytest.MonkeyPatch) -> None:
-    def urlopen(url: str, timeout: float = 0) -> _Response:
+    def urlopen(url: str, allowed_hosts: object = None, timeout: float = 0) -> _Response:
         raise urllib.error.URLError("network is unreachable")
 
-    monkeypatch.setattr(download.urllib.request, "urlopen", urlopen)
+    monkeypatch.setattr(download, "open_url", urlopen)
 
 
 def all_files(root: Path) -> list[str]:
@@ -320,3 +321,103 @@ def test_cli_package_prints_the_steps(
     out = capsys.readouterr().out
     assert "Publish release" in out
     assert "release notes" in out
+
+
+# --- review 006-r1 #1 (redirect hosts) and #2 (local vs network errors) ---------------------------
+
+
+def _fake_download(
+    monkeypatch: pytest.MonkeyPatch, error: BaseException | None = None
+) -> list[object]:
+    """Replace the download in detector.py; record ``allowed_hosts``; raise ``error`` if given."""
+    seen: list[object] = []
+
+    def fake(
+        url: str, dest: Path, max_bytes: int | None = None, allowed_hosts: object = None
+    ) -> None:
+        seen.append(allowed_hosts)
+        if error is not None:
+            raise error
+        dest.write_bytes(FILES[url.rsplit("/", 1)[-1]][1])
+
+    monkeypatch.setattr(detector, "download", fake)
+    return seen
+
+
+def test_default_release_url_only_follows_github_hosts(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, assets: tuple[detector.Asset, ...]
+) -> None:
+    seen = _fake_download(monkeypatch)
+    detector.fetch(tmp_path)
+    assert seen == [download.GITHUB_HOSTS] * len(assets)
+
+
+def test_custom_base_url_follows_any_https_redirect(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, assets: tuple[detector.Asset, ...]
+) -> None:
+    seen = _fake_download(monkeypatch)
+    detector.fetch(tmp_path, BASE)
+    assert seen == [None] * len(assets)
+
+
+def test_refused_redirect_is_reported_and_nothing_saved(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, assets: tuple[detector.Asset, ...]
+) -> None:
+    _fake_download(monkeypatch, download.RedirectRefusedError("redirect to host 'x' refused"))
+    with pytest.raises(detector.DetectorError, match="redirected"):
+        detector.fetch(tmp_path)
+    assert all_files(tmp_path) == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        PermissionError(13, "Permission denied"),
+        OSError(28, "No space left on device"),
+    ],
+)
+def test_local_write_error_is_not_called_a_network_problem(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    assets: tuple[detector.Asset, ...],
+    error: OSError,
+) -> None:
+    _fake_download(monkeypatch, error)
+    with pytest.raises(detector.DetectorError) as info:
+        detector.fetch(tmp_path, BASE)
+    message = str(info.value)
+    assert message.startswith("could not write")
+    assert "internet" not in message
+    assert all_files(tmp_path) == []
+
+
+def test_target_folder_that_cannot_be_created_is_a_local_error(
+    tmp_path: Path, monkeypatch: pytest.MonkeyPatch, assets: tuple[detector.Asset, ...]
+) -> None:
+    (tmp_path / "models").write_bytes(b"a file where the folder should be")
+    seen = _fake_download(monkeypatch)
+    with pytest.raises(detector.DetectorError, match="could not write"):
+        detector.fetch(tmp_path, BASE)
+    assert seen == []
+
+
+@pytest.mark.parametrize(
+    "error",
+    [
+        urllib.error.URLError("network is unreachable"),
+        TimeoutError("timed out"),
+        ConnectionResetError(10054, "connection reset"),
+        http.client.IncompleteRead(b"partial", 100),  # not an OSError, used to escape uncaught
+    ],
+)
+def test_network_errors_name_the_release_page(
+    tmp_path: Path,
+    monkeypatch: pytest.MonkeyPatch,
+    assets: tuple[detector.Asset, ...],
+    error: BaseException,
+) -> None:
+    _fake_download(monkeypatch, error)
+    with pytest.raises(detector.DetectorError) as info:
+        detector.fetch(tmp_path, BASE)
+    assert str(info.value).startswith("could not download")
+    assert detector.RELEASE_PAGE in str(info.value)
