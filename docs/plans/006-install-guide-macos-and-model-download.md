@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implementation |
+| **Status** | Review |
 | **References** | requirements R15, R16, R12; contract `docs/engineering/feature-spec.md` §§5, 6, 6.1; ADR-001 Amendment 1 (GPU stack); Non-negotiable rules 1, 2 |
 | **Prerequisites** | plan 005 merged (develop `3083c24` or later) |
-| **Implementation commits** | Implementer: Claude Code (Opus) on `claude/plan-006-install-guide-macos-and-model-download`, base develop `f3f781b` |
+| **Implementation commits** | Implementer: Claude Code (Opus) on `claude/plan-006-install-guide-macos-and-model-download`, base develop `720e515` (rebased from `f3f781b`); range `720e515..HEAD` of that branch (T1 `d87ccc8`, T2 `a7c0619`, T3 = the last commit). Windows versions unchanged (`uv export` before/after differs in markers only). macOS verified by lock resolution only (no Mac): arm64 resolves from wheels with macOS ≥ 15 (opencv-python-headless 5.1 ships `macosx_15_0` only), 67 packages, CPU onnxruntime, no NVIDIA; Intel Macs not added (no onnxruntime 1.32 x86_64 wheel); xgboost needs `brew install libomp` (its wheel links `@rpath/libomp.dylib`, not bundled; xgboost's own load error names the fix, README covers it, no app code change). |
 | **Review** | (link to `docs/reviews/006-install-guide-macos-and-model-download-r1.md`) |
 | **E2E slot** | (implementer) |
 
@@ -65,7 +65,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 
 - [x] T1 platform-conditional dependencies + lock + tests
 - [x] T2 `detector.py` fetch/verify/package + tests
-- [ ] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
+- [x] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
 - [ ] T4 QA: fresh-clone install on Windows; macOS resolution check
 
 ## QA scenarios
@@ -90,6 +90,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 
 | # | Question (implementer) | Answer (planner with the user) |
 |---|---|---|
+| 1 | The app's "model missing" message (`app_text.py`, plan 004 copy) tells the user to run `train`, which needs the dataset; for someone following the new README, `detector fetch` is the right step. App copy is out of scope here (no app behaviour change), so the README troubleshooting explains it. Should a later plan change that message to name `detector fetch` first? Not blocking. | |
 
 ## QA results
 

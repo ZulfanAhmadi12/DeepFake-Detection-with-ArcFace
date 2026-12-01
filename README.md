@@ -5,6 +5,210 @@ M. Norman and H. Farid, *"Detecting Deepfake Talking Heads from Facial Biometric
 WACV 2026. Detection only: the project never generates or edits faces, and everything runs on
 your own machine. Built as a course project.
 
+## Install and run
+
+You don't need the dataset or any training: a ready-trained detector is downloaded from this
+project's [GitHub Release `detector-v1`](https://github.com/ZulfanAhmadi12/DeepFake-Detection-with-ArcFace/releases/tag/detector-v1),
+and every file is checked against a fixed SHA-256 before it is used.
+
+**Works on:**
+
+- **Windows 10 or 11** (64-bit). An NVIDIA graphics card is optional: it makes the analysis
+  faster, and without one the app runs on the CPU.
+- **Macs with Apple silicon** (M1 or newer) on **macOS 15 Sequoia or later**. The app runs on
+  the CPU. Not yet tested on a real Mac: the Mac install was checked by resolving every package
+  for macOS on Apple silicon (all available as ready-built packages), not by running it.
+- **Not supported:** Intel Macs (the face-model runtime, onnxruntime 1.32, publishes no package
+  for them) and macOS 14 or older (the OpenCV package needs macOS 15). On Linux the Windows
+  commands work in a terminal, but this is untested.
+
+**You need:** an internet connection for the setup only (the app itself works offline), and free
+disk space: about **3.5 GB on Windows** (measured: 2.7 GB of packages, most of it NVIDIA GPU
+libraries, plus 0.6 GB face model) or about **1.2 GB on a Mac** (estimate: no GPU libraries).
+The first setup downloads about 2 GB on Windows (0.5 GB on a Mac) and usually takes 10-30
+minutes, depending on your connection.
+
+### Windows
+
+Every command below goes into **PowerShell** (Start menu → type `PowerShell` → open it). Paste
+one block at a time and press Enter.
+
+1. **Install uv**, the tool that installs Python and the packages for this project:
+
+   ```powershell
+   powershell -ExecutionPolicy ByPass -c "irm https://astral.sh/uv/install.ps1 | iex"
+   ```
+
+   Then **close PowerShell and open it again**, so it finds `uv`.
+
+2. **Get the code.** With Git (install it once with `winget install --id Git.Git -e`, then
+   reopen PowerShell):
+
+   ```powershell
+   git clone https://github.com/ZulfanAhmadi12/DeepFake-Detection-with-ArcFace.git
+   ```
+
+   ```powershell
+   cd DeepFake-Detection-with-ArcFace
+   ```
+
+   Without Git: on the GitHub page click **Code → Download ZIP**, unzip it, and `cd` into the
+   unzipped folder, for example `cd "$HOME\Downloads\DeepFake-Detection-with-ArcFace-main"`.
+
+3. **Install Python and the packages** (about 1.7 GB download; it continues where it stopped
+   if you run it again):
+
+   ```powershell
+   uv sync
+   ```
+
+4. **Download the face model** (InsightFace `buffalo_l`, 289 MB, checked against its SHA-256):
+
+   ```powershell
+   uv run python -m deepfake_detector.weights fetch
+   ```
+
+5. **Download the trained detector** (three small files, checked against their SHA-256):
+
+   ```powershell
+   uv run python -m deepfake_detector.detector fetch
+   ```
+
+6. **Start the app:**
+
+   ```powershell
+   uv run streamlit run app.py
+   ```
+
+   Your browser opens the app; if not, open http://localhost:8501. To stop it, press
+   **Ctrl+C** in PowerShell.
+
+**Next time** only step 6 is needed: open PowerShell, `cd` into the project folder, and run
+`uv run streamlit run app.py`.
+
+**GPU:** with an NVIDIA card and a current NVIDIA driver, the app uses the GPU by itself; you do
+not install CUDA (the CUDA libraries come with the packages). Without one, or if the GPU can't be
+used, it runs on the CPU and says so on the page; the result is the same, only slower.
+
+### macOS (Apple silicon)
+
+Every command below goes into **Terminal** (press ⌘ Space, type `Terminal`, press Enter). Paste
+one block at a time and press Enter.
+
+1. **Install Homebrew** if you don't have it yet (check with `brew --version`). It asks for your
+   Mac password; at the end it prints "Next steps" with two or three commands: run those too.
+
+   ```zsh
+   /bin/bash -c "$(curl -fsSL https://raw.githubusercontent.com/Homebrew/install/HEAD/install.sh)"
+   ```
+
+2. **Install the OpenMP library** that XGBoost (the classifier) needs on a Mac; its Mac
+   package does not include it:
+
+   ```zsh
+   brew install libomp
+   ```
+
+3. **Install uv**, the tool that installs Python and the packages for this project:
+
+   ```zsh
+   curl -LsSf https://astral.sh/uv/install.sh | sh
+   ```
+
+   Then **open a new Terminal window**, so it finds `uv`.
+
+4. **Get the code.** The first time you run `git`, macOS offers to install the "Command Line
+   Tools"; accept and run the command again.
+
+   ```zsh
+   git clone https://github.com/ZulfanAhmadi12/DeepFake-Detection-with-ArcFace.git
+   ```
+
+   ```zsh
+   cd DeepFake-Detection-with-ArcFace
+   ```
+
+   Without Git: on the GitHub page click **Code → Download ZIP**, unzip it, and `cd` into the
+   unzipped folder, for example `cd ~/Downloads/DeepFake-Detection-with-ArcFace-main`.
+
+5. **Install Python and the packages** (about 0.25 GB download):
+
+   ```zsh
+   uv sync
+   ```
+
+6. **Download the face model** (InsightFace `buffalo_l`, 289 MB, checked against its SHA-256):
+
+   ```zsh
+   uv run python -m deepfake_detector.weights fetch
+   ```
+
+7. **Download the trained detector** (three small files, checked against their SHA-256):
+
+   ```zsh
+   uv run python -m deepfake_detector.detector fetch
+   ```
+
+8. **Start the app:**
+
+   ```zsh
+   uv run streamlit run app.py
+   ```
+
+   Your browser opens the app; if not, open http://localhost:8501. To stop it, press
+   **Control+C** in Terminal.
+
+**Next time** only step 8 is needed: open Terminal, `cd` into the project folder, and run
+`uv run streamlit run app.py`.
+
+**Speed:** on a Mac the face model runs on the CPU, and the page shows a notice saying so. The
+result is the same as on a GPU, but an analysis takes longer. On the Windows test machine the
+CPU needed about 0.16 s per frame, so a one-minute video (1,500 frames) took about 4 minutes; Mac
+speed has not been measured yet.
+
+### Troubleshooting
+
+- **`uv` (or `git`, `brew`) is not recognised / command not found:** close the terminal window
+  and open a new one after installing it.
+- **Port 8501 is already in use:** start on another port and open http://localhost:8502:
+  `uv run streamlit run app.py --server.port 8502`
+- **The app says the face model isn't downloaded:** run the `weights fetch` step.
+- **The app says the detector model isn't set up yet:** run the `detector fetch` step. (The
+  message also mentions `train`; that is only for retraining from the dataset, see below.)
+- **`detector fetch` says a file "exists but differs from the release":** you already have a
+  different model there, for example one you trained yourself. It is not replaced. Move it
+  away, or run `uv run python -m deepfake_detector.detector fetch --force` to replace it with the
+  release version.
+- **`detector fetch` says a file "does not match" or "the server sent a different file":** the
+  download was damaged or is not the published model. Nothing was saved; run the command again.
+  If it keeps happening, open an issue on GitHub.
+- **`detector fetch` says it "could not download":** check your internet connection and that the
+  release page it names opens in your browser, then run the command again. Files that were
+  already downloaded and checked are kept.
+- **`uv run python -m deepfake_detector.detector verify`** re-checks the three files at any time
+  (`weights verify` does the same for the face model).
+- **Mac: "XGBoost Library (libxgboost.dylib) could not be loaded":** run `brew install libomp`
+  (step 2), then start the app again.
+- **Windows: `uv sync` is very slow or stops:** most of the download is NVIDIA's GPU libraries
+  (about 1.2 GB). Run `uv sync` again and it continues; see
+  `docs/status/LESSONS_LEARNED.md` ("Dependencies and GPU stack") for a faster workaround.
+
+### Licences of the downloads
+
+- **Face model** InsightFace `buffalo_l`: non-commercial research use only.
+- **Trained detector** (`detector-v1` release): derived from FaceForensics++ videos and
+  `buffalo_l` embeddings, so it is non-commercial research use only as well.
+
+Use the app for learning and research, not commercially.
+
+### Retrain from the dataset
+
+The download above is the detector this repository trained. To reproduce it yourself, get
+FaceForensics++ under its own terms (you must request access and accept them yourself; the
+dataset is not distributed here), then follow "Setup and extraction", "Features and figures" and
+"Training and results" below. `train` writes a new `models/detector/`; after that,
+`detector fetch` refuses to overwrite your model unless you add `--force`.
+
 ## How it works
 
 The idea: in a real video, the face belongs to one person in every frame, so its identity stays
@@ -48,11 +252,15 @@ compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full 
 - Done: a local Streamlit app that analyses an uploaded video and shows a probability with
   caveats (plan 004, QA passed); see "Using the app".
 - Done: the app restyled per the design guide (plan 005, QA passed).
+- In progress: install guide for Windows and macOS, macOS (Apple silicon) support and the
+  pretrained detector download (plan 006); see "Install and run".
 
 ## Data, models and licences
 
 - **No data or model weights are in this repository.** Videos, embeddings, features, results and
-  weights live in gitignored folders (`data/`, `models/`, `reports/`).
+  weights live in gitignored folders (`data/`, `models/`, `reports/`). The trained detector and
+  its training feature table are published separately as the `detector-v1` GitHub Release
+  (feature-spec §6.1) and installed with `detector fetch`.
 - **Dataset:** [FaceForensics++](https://github.com/ondyari/FaceForensics) C23 (150 original +
   150 Deepfakes videos). It is licensed for non-commercial research only and may not be
   redistributed; get it yourself under its terms and list your pairs in
@@ -75,8 +283,8 @@ uv run python -m deepfake_detector.extract --manifest data/ff-c23/manifest.csv
 - **Weights.** `weights fetch` downloads InsightFace `buffalo_l` (288.6 MB, non-commercial
   research licence) into `models/`, checks its SHA-256 against the value pinned in
   `src/deepfake_detector/weights.py` (feature-spec §6) and refuses to extract or load a file that
-  differs. `weights verify` re-checks an existing download. This download is the project's only
-  network access.
+  differs. `weights verify` re-checks an existing download. This download and `detector fetch`
+  (see "Install and run") are the project's only network access; neither sends any of your data.
 - **Extraction.** For every video in the manifest (paths relative to the manifest's folder), each
   frame is decoded, the largest face is detected, frames are dropped for `no_face`, `low_score` or
   `pose` (feature-spec §2), and the kept frames' unit-length ArcFace embeddings are written to
@@ -153,7 +361,8 @@ uv run streamlit run app.py
 ```
 
 Then open http://localhost:8501. The app needs the face model (`weights fetch`) and the trained
-detector (`train`); without them it shows the command to run. The training feature table
+detector (`detector fetch`, or `train` if you retrain); without them it shows the command to
+run. The training feature table
 (`data/features/features_v1.csv`) is optional: without it, or if it is not the table the model
 was trained on, the training comparison is hidden.
 
@@ -215,6 +424,9 @@ Key functions the user studies later (R13, changed 2026-11-30); the implementer 
   extraction shares, so training and app cannot drift.
 - `lean()` and `caveats()` in `src/deepfake_detector/result.py`: how a probability becomes
   honest words and which caveats a result gets.
+- `fetch_asset()` in `src/deepfake_detector/detector.py`: download one release file to a
+  temporary name, check its size and SHA-256 against the pinned values (feature-spec §6.1), and
+  only then move it into place, so a wrong or half-downloaded file is never used (plan 006).
 - `chart_theme()` in `src/deepfake_detector/app_charts.py`: the one Altair style every app chart
   goes through (font, grey axes and labels, light grid, no border), so the charts follow the
   design guide's tokens in one place (plan 005).
