@@ -2,11 +2,9 @@
 
 from __future__ import annotations
 
-import io
 import re
 import zipfile
 from pathlib import Path
-from typing import ClassVar
 
 import pytest
 
@@ -93,22 +91,6 @@ def test_verify_requires_the_three_models(tmp_path: Path) -> None:
     sha = make_pack(models, files)
     with pytest.raises(weights.WeightsError, match=r"1k3d68\.onnx"):
         weights.verify(models, expected_sha256=sha)
-
-
-def test_failed_download_leaves_no_partial_file(
-    tmp_path: Path, monkeypatch: pytest.MonkeyPatch
-) -> None:
-    class Broken(io.BytesIO):
-        headers: ClassVar[dict[str, str]] = {"Content-Length": "100"}
-
-        def read(self, size: int | None = -1) -> bytes:
-            raise OSError("connection reset")
-
-    monkeypatch.setattr(weights.urllib.request, "urlopen", lambda *a, **k: Broken())
-    dest = tmp_path / "buffalo_l.zip"
-    with pytest.raises(OSError):
-        weights._download("https://example.invalid/x.zip", dest)
-    assert list(tmp_path.iterdir()) == []
 
 
 def test_verify_reports_missing_archive(tmp_path: Path) -> None:

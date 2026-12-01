@@ -64,7 +64,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 ## Tasks
 
 - [x] T1 platform-conditional dependencies + lock + tests
-- [ ] T2 `detector.py` fetch/verify/package + tests
+- [x] T2 `detector.py` fetch/verify/package + tests
 - [ ] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
 - [ ] T4 QA: fresh-clone install on Windows; macOS resolution check
 

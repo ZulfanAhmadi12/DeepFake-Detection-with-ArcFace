@@ -1,18 +1,20 @@
 """Download and verify the InsightFace buffalo_l model pack (feature-spec §6, ADR-001).
 
 Usage: ``uv run python -m deepfake_detector.weights fetch [--models-dir models]``.
-The only network call in the project is the download in :func:`fetch`.
+Network access happens only in :func:`fetch` here and in ``detector fetch`` (plan 006), both
+through :func:`deepfake_detector.download.download`.
 """
 
 from __future__ import annotations
 
 import argparse
-import hashlib
 import sys
-import urllib.request
 import zipfile
 import zlib
 from pathlib import Path
+
+from .download import CHUNK as _CHUNK
+from .download import download, sha256_file
 
 BUFFALO_L_URL = "https://github.com/deepinsight/insightface/releases/download/v0.7/buffalo_l.zip"
 BUFFALO_L_SIZE = 288_621_354
@@ -30,19 +32,12 @@ MODEL_FILES = {
 """The three buffalo_l models this project loads, by InsightFace task name (ADR-001)."""
 FORBIDDEN_IN_PACK = ("manifest.json",)
 """Files that would make InsightFace route loading through a package manifest."""
-_CHUNK = 1 << 20
+
+__all__ = ["WeightsError", "fetch", "sha256_file", "verify"]
 
 
 class WeightsError(RuntimeError):
     """The model pack is missing, incomplete or does not match the pinned hash."""
-
-
-def sha256_file(path: Path) -> str:
-    digest = hashlib.sha256()
-    with path.open("rb") as fh:
-        while chunk := fh.read(_CHUNK):
-            digest.update(chunk)
-    return digest.hexdigest()
 
 
 def archive_path(models_dir: Path) -> Path:
@@ -108,24 +103,6 @@ def verify(models_dir: Path = DEFAULT_MODELS_DIR, expected_sha256: str | None = 
     return target
 
 
-def _download(url: str, dest: Path) -> None:
-    partial = dest.with_suffix(dest.suffix + ".part")
-    try:
-        with urllib.request.urlopen(url, timeout=60) as response, partial.open("wb") as out:
-            total = int(response.headers.get("Content-Length") or 0)
-            done = 0
-            next_report = 0.1
-            while chunk := response.read(_CHUNK):
-                out.write(chunk)
-                done += len(chunk)
-                if total and done / total >= next_report:
-                    print(f"  {done / 1e6:.0f} / {total / 1e6:.0f} MB", flush=True)
-                    next_report += 0.1
-        partial.replace(dest)
-    finally:
-        partial.unlink(missing_ok=True)
-
-
 def _extract(archive: Path, target: Path) -> None:
     target.mkdir(parents=True, exist_ok=True)
     with zipfile.ZipFile(archive) as zf:
@@ -142,7 +119,7 @@ def fetch(models_dir: Path = DEFAULT_MODELS_DIR) -> Path:
     archive = archive_path(models_dir)
     if not archive.is_file():
         print(f"Downloading {BUFFALO_L_URL}")
-        _download(BUFFALO_L_URL, archive)
+        download(BUFFALO_L_URL, archive)
     actual = sha256_file(archive)
     print(f"SHA-256 {ARCHIVE_NAME}: {actual} ({archive.stat().st_size} bytes)")
     if actual != BUFFALO_L_SHA256:

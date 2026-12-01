@@ -8,6 +8,7 @@ data/
 samples/
 models/
 reports/
+dist/
 *.mp4
 *.mov
 *.avi
