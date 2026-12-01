@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review (r1 fixes done 2026-12-01; reviewer re-checks findings 1-2 before QA). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `fd3a977` |
+| **Status** | QA (paused 2026-12-01: Q14 needs the user; QA finding 1 needs a reviewer re-check). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `66b1be8` |
 | **References** | requirements R9, R10, R11, R12, R13; contract `docs/engineering/feature-spec.md` §§1–3, 5; ADR-001; Non-negotiable rules 1–5 (`.claude/workflow.md`) |
 | **Prerequisites** | plan 003 at QA passed and merged into develop (done 2026-12-01); `models/detector/detector_v1.json` + `.meta.json` and `data/features/features_v1.csv` exist in the main checkout (rebuilt 2026-12-01, model byte-identical to plan 003 QA) |
-| **Implementation commits** | Implementation `fd3a977..b898236` (feat(004)); review r1 fixes: one `fix(004)` commit, parent `b898236` |
+| **Implementation commits** | Implementation `66b1be8..5da5b07` (feat(004)); review r1 fixes `56c7417` (fix(004), reviewed as `5ed86d8` before rebase); QA fixes: the `fix(004): QA` commit, parent `56c7417` |
 | **Review** | [r1](../reviews/004-streamlit-detector-app-r1.md): Fix first; all 6 findings fixed |
-| **E2E slot** | (implementer) |
+| **E2E slot** | Held by plan 004 QA since 2026-12-01 |
 
 ## Summary
 
@@ -155,14 +155,36 @@ Test videos: only FF++ C23 files from `data/ff-c23/` (config § Test data); neve
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** `40b3d4d` (= `56c7417` after rebasing onto develop `66b1be8`, docs-only) plus the QA fixes, committed as `fix(004): QA` (parent `56c7417`); Q1, Q3, Q10, Q11 and the feature chart re-checked on the final code.
+**Automated gates:** lint ✔ · type-check ✔ (`mypy src`; also `src app.py`) · test ✔ (232 passed, 1 deselected) · build n.a.
+
+Uploads in the built-in browser pane: it has no file picker, so a QA-only file server on `127.0.0.1:8600` (read-only, CORS for `localhost:8501`, stopped after QA) served `data/ff-c23/` and synthetic test files, and in-page JavaScript put each file into the uploader's `<input type=file>`; the upload then went through Streamlit's own frontend and `PUT /_stcore/upload_file`. Models and feature table: byte-identical copies of the main checkout's in this worktree (gitignored).
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Passed | `original/006`: progress steps shown (GPU, no CPU notice); 23 %, "Leans towards real.", 296 of 310 frames, all caveats, histogram, 3×3 feature chart, table. |
+| Q2 | Passed | Independent `analyze_video` + `predict_booster`: p 0.234929159283638 equal to the app's JSON; features equal to the app (max diff 0.0) and to the feature-table row (max diff 0.0). |
+| Q3 | Passed | `Deepfakes/006_002`: 50 %, "Uncertain." (band of the shown percent); re-checked on the final code. |
+| Q4 | Passed | JSON read in the page (download click intercepted, no file saved): exactly the criterion 11 keys; values match the screen; served as `deepfake-analysis.json`; upload name absent. |
+| Q5 | Passed | 296 = meta `n_train` 147 + 149; 78 % = `cv_summary` 0.7773; 89.5 / 96.2 % = `PAPER_TABLE1` 500 / 4000 rows; short-video caveat shown (296 < 2,000). |
+| Q6 | Passed | `CUDA_VISIBLE_DEVICES=-1`: CPU notice during and after the run; p 0.234929159283638, identical to Q1 (features differ at 1e-5, frames equal). |
+| Q7 | Passed | Synthetic 6,001 frames: too-long error; 6,000 frames passes the limit (then too few frames: no faces). |
+| Q8 | Passed | Text file renamed `.mp4` and zero-byte `.mp4`: unreadable error each; uploader empty and app usable afterwards. |
+| Q9 | Passed | Synthetic no-face video: too few frames (0); `original/225`: too few frames (37). |
+| Q10 | Passed | Worktree `models/detector/` hidden, fresh server: model-missing error; restored, a page reload (no restart) gives the result again. |
+| Q11 | Passed | After QA finding 1 fix: working set 1,486 → 1,486 → 1,486 → 1,487 MB over two 97 MB analyses and two Stops (before the fix +92 MB per analysis); no `deepfake-check-*` left after success, errors or Stop; nothing new in `data/`, `models/`, `reports/`. P4 notice shown live with the temp video held open; the folder was removed at the next start. |
+| Q12 | Passed | `config.toml` as criterion 12; server listens on 127.0.0.1:8501 only, other sockets are in-process loopback pairs, no UDP; browser network log: only `localhost:8501` and the QA file server on 127.0.0.1. |
+| Q13 | Passed | Four server logs: no traceback, no upload name, no temp or dataset path (only InsightFace's FutureWarning and an onnxruntime start-up warning); UI errors are § Copy texts; `git ls-files data models reports` is empty. |
+| Q14 🔑 | Needs manual verification | User uploads a dataset video of their choice and confirms the page is clear and usable for the coursework demo. |
+
+Also checked: keyboard Tab order reaches the uploader with a visible focus ring; light theme only (criterion 12); at 375 px width the text reflows (see QA finding 3).
 
 QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
+| 1 | Implementation bug (tier A) | Q11 | Server memory grew by about the upload size per analysis: old runs' `UploadedFile` copies stayed reachable through the script's module globals, kept alive by `st.cache_resource` functions and the uploader `on_change` callback's widget metadata. | Fixed in `fix(004): QA`: uploader and Analyse button in `upload_and_analyse()`, the upload is a local closed in `finally`, no `on_change` callback; regression test `test_no_copy_of_the_upload_survives_analyses` (fails on `56c7417`). | Yes (tier A) |
+| 2 | Implementation bug (UI, Low) | Q1 | Feature-chart legend showed "this video" as a faint dot, not the black diamond of the caption. | Fixed in `fix(004): QA`: colour and shape share one legend with opaque symbols; test checks the merged legend. | No |
+| 3 | Low, carried | UI check | At 375 px width the 3×3 feature chart (fixed 180 px panels) is wider than the screen and clipped on the right. The plan targets a local desktop app. | Carried; candidate for a later polish plan. | — |
+| 4 | Low, carried (review r2 #7) | — | An `OSError` while copying the upload to the temp folder shows Streamlit's generic error instead of a § Copy text. | Carried as decided by the lead. | — |
+| 5 | Low, carried (review r2 #8) | — | `remove_stale_temp()` with two app servers at once could delete the other server's running analysis folder. | Carried; QA ran one server at a time. | — |

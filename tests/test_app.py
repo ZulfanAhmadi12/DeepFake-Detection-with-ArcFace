@@ -5,6 +5,8 @@ Videos are synthetic grey frames (no people); the stub face model returns made-u
 
 from __future__ import annotations
 
+import gc
+import io
 import tempfile
 from collections.abc import Iterator
 from contextlib import contextmanager
@@ -263,3 +265,32 @@ def test_upload_released_from_streamlit_storage(make_video: MakeVideo) -> None:
         run_app(video_bytes(make_video))
         run_app(b"junk", name="junk.mp4")
     assert seen == [True, True]
+
+
+def open_copies(size: int) -> int:
+    """Open BytesIO objects (UploadedFile is one) holding exactly ``size`` bytes."""
+    gc.collect()
+    return sum(
+        1
+        for o in gc.get_objects()
+        if isinstance(o, io.BytesIO) and not o.closed and len(o.getbuffer()) == size
+    )
+
+
+def test_no_copy_of_the_upload_survives_analyses(make_video: MakeVideo) -> None:
+    """QA finding 1 (plan 004 QA, Q11): each analysed video stayed in memory through old script
+    globals kept alive by the uploader callback. After three analyses only the test harness's
+    own staged copy may remain open."""
+    data = video_bytes(make_video, 130)
+    with (
+        patch("deepfake_detector.app_support.load_detector", return_value=detector()),
+        patch("deepfake_detector.app_support.predict", return_value=0.8),
+        patch("deepfake_detector.app_support.load_reference", return_value=None),
+        patch("deepfake_detector.faces.FaceModel", StubFaceModel),
+    ):
+        at = AppTest.from_file(str(APP), default_timeout=TIMEOUT).run()
+        for i in range(3):
+            at.file_uploader[0].upload(f"clip{i}.avi", data).run()
+            at.button(key="analyse").click().run()
+            assert not at.exception
+    assert open_copies(len(data)) <= 1

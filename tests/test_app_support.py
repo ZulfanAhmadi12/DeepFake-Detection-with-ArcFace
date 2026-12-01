@@ -153,6 +153,17 @@ def test_feature_chart_builds(trained: tuple[Path, Path]) -> None:
     spec = app_support.feature_chart(values, reference).to_dict()
     assert spec["columns"] == 3
     assert spec["resolve"]["scale"]["y"] == "independent"
+    # Colour and shape share one legend, so "this video" is drawn as a diamond there too.
+    layer = spec["spec"]["layer"][0]["encoding"]
+    assert (
+        layer["shape"]["legend"]
+        == layer["color"]["legend"]
+        == {
+            "orient": "top",
+            "symbolOpacity": 1,
+            "title": None,
+        }
+    )
     assert "video_id" not in json.dumps(spec)
 
 

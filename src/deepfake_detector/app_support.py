@@ -273,19 +273,26 @@ def feature_chart_frame(values: NDArray[np.float64], reference: pd.DataFrame) ->
     return pd.concat([dots, video], ignore_index=True)
 
 
+LEGEND = alt.Legend(title=None, orient="top", symbolOpacity=1)
+"""One legend for colour and shape (identical settings make Vega-Lite merge them); opaque
+symbols, since the training dots themselves are drawn at low opacity."""
+
+
 def feature_chart(values: NDArray[np.float64], reference: pd.DataFrame) -> alt.FacetChart:
     data = feature_chart_frame(values, reference)
     colour = alt.Color(
         "group:N",
         scale=alt.Scale(domain=["real", "deepfake", THIS_VIDEO], range=[REAL, FAKE, INK]),
-        legend=alt.Legend(title=None, orient="top"),
+        legend=LEGEND,
     )
     shape = alt.Shape(
         "group:N",
         scale=alt.Scale(
             domain=["real", "deepfake", THIS_VIDEO], range=["circle", "circle", "diamond"]
         ),
-        legend=None,
+        # Same title and orient as the colour legend, so Vega-Lite merges the two and the
+        # legend shows "this video" as the black diamond (plan 004 QA finding 2).
+        legend=LEGEND,
     )
     x = alt.X("x:Q", axis=None, scale=alt.Scale(domain=[-0.5, 2.5]))
     y = alt.Y("value:Q", title=None, scale=alt.Scale(zero=False))

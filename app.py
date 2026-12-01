@@ -176,8 +176,41 @@ def show_result(analysis: AnalysisResult, p: float, cpu: bool) -> None:
     )
 
 
-def clear_outcome() -> None:
-    st.session_state.pop("outcome", None)
+def upload_and_analyse() -> None:
+    """The uploader and the Analyse button.
+
+    The upload (a BytesIO copy of the video) is a local here, never a module global:
+    Streamlit keeps old script runs' globals reachable (through ``st.cache_resource``
+    functions and widget metadata), so a global copy would outlive the analysis. It is also
+    closed in ``finally``, which frees its buffer in every run (plan 004 QA finding 1).
+    """
+    upload = st.file_uploader(
+        text.UPLOADER_LABEL,
+        type=list(support.VIDEO_TYPES),
+        max_upload_size=support.MAX_UPLOAD_MB,
+        key=f"video_{state.upload_round}",
+    )
+    try:
+        if upload is not None:
+            state.pop("outcome", None)  # a new video replaces the previous result
+        st.caption(text.PRIVACY)
+        if not st.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
+            return
+        ctx = get_script_run_ctx()
+        try:
+            if ctx is None or upload is None:  # not reachable under `streamlit run`
+                state.outcome = error(text.ERROR_UNREADABLE)
+            else:
+                # Drop the upload from Streamlit's server memory however the analysis ends.
+                with support.released_upload(ctx.uploaded_file_mgr, ctx.session_id, upload.file_id):
+                    state.outcome = run_analysis(upload)
+        finally:
+            # A new uploader key also clears the widget in the browser (criterion 10).
+            state.upload_round += 1
+    finally:
+        if upload is not None:
+            upload.close()
+    st.rerun()
 
 
 st.set_page_config(page_title=text.PAGE_TITLE, page_icon=":material/face:")
@@ -187,27 +220,9 @@ remove_stale_temp()
 
 st.title(text.PAGE_TITLE)
 st.markdown(text.INTRO)
-upload = st.file_uploader(
-    text.UPLOADER_LABEL,
-    type=list(support.VIDEO_TYPES),
-    max_upload_size=support.MAX_UPLOAD_MB,
-    key=f"video_{state.upload_round}",
-    on_change=clear_outcome,
-)
-st.caption(text.PRIVACY)
-if st.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
-    ctx = get_script_run_ctx()
-    try:
-        if ctx is None or upload is None:  # not reachable under `streamlit run`
-            state.outcome = error(text.ERROR_UNREADABLE)
-        else:
-            # Drop the upload from Streamlit's server memory however the analysis ends.
-            with support.released_upload(ctx.uploaded_file_mgr, ctx.session_id, upload.file_id):
-                state.outcome = run_analysis(upload)
-    finally:
-        # A new uploader key also clears the widget in the browser (criterion 10).
-        state.upload_round += 1
-    st.rerun()
+
+
+upload_and_analyse()
 
 outcome = state.get("outcome")
 if outcome is not None:
