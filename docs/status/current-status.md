@@ -15,7 +15,7 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## E2E slot
 
-- Held by: none (released by plan 001 at QA passed, 2026-11-30)
+- Held by: plan 002 QA (taken 2026-12-01)
 - Queue: none
 
 ## Needs manual verification
