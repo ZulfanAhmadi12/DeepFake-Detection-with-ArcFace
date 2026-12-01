@@ -263,8 +263,8 @@ compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full 
 - Done: a local Streamlit app that analyses an uploaded video and shows a probability with
   caveats (plan 004, QA passed); see "Using the app".
 - Done: the app restyled per the design guide (plan 005, QA passed).
-- In progress: install guide for Windows and macOS, macOS (Apple silicon) support and the
-  pretrained detector download (plan 006); see "Install and run".
+- Done: install guide for Windows and macOS, macOS (Apple silicon) support and the
+  pretrained detector download (plan 006, QA passed); see "Install and run".
 
 ## Data, models and licences
 
