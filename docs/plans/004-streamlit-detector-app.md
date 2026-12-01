@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (paused 2026-12-01: Q14 needs the user; QA finding 1 needs a reviewer re-check). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `66b1be8` |
+| **Status** | QA (2026-12-01: all scenarios passed; waiting for the reviewer re-check of QA finding 1 before QA passed). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `66b1be8` |
 | **References** | requirements R9, R10, R11, R12, R13; contract `docs/engineering/feature-spec.md` §§1–3, 5; ADR-001; Non-negotiable rules 1–5 (`.claude/workflow.md`) |
 | **Prerequisites** | plan 003 at QA passed and merged into develop (done 2026-12-01); `models/detector/detector_v1.json` + `.meta.json` and `data/features/features_v1.csv` exist in the main checkout (rebuilt 2026-12-01, model byte-identical to plan 003 QA) |
 | **Implementation commits** | Implementation `66b1be8..5da5b07` (feat(004)); review r1 fixes `56c7417` (fix(004), reviewed as `5ed86d8` before rebase); QA fixes: the `fix(004): QA` commit, parent `56c7417` |
@@ -175,7 +175,7 @@ Uploads in the built-in browser pane: it has no file picker, so a QA-only file s
 | Q11 | Passed | After QA finding 1 fix: working set 1,486 → 1,486 → 1,486 → 1,487 MB over two 97 MB analyses and two Stops (before the fix +92 MB per analysis); no `deepfake-check-*` left after success, errors or Stop; nothing new in `data/`, `models/`, `reports/`. P4 notice shown live with the temp video held open; the folder was removed at the next start. |
 | Q12 | Passed | `config.toml` as criterion 12; server listens on 127.0.0.1:8501 only, other sockets are in-process loopback pairs, no UDP; browser network log: only `localhost:8501` and the QA file server on 127.0.0.1. |
 | Q13 | Passed | Four server logs: no traceback, no upload name, no temp or dataset path (only InsightFace's FutureWarning and an onnxruntime start-up warning); UI errors are § Copy texts; `git ls-files data models reports` is empty. |
-| Q14 🔑 | Needs manual verification | User uploads a dataset video of their choice and confirms the page is clear and usable for the coursework demo. |
+| Q14 🔑 | Passed (user-confirmed) | User uploaded a dataset video of their choice and confirmed: "Yes, usable" (2026-12-01). |
 
 Also checked: keyboard Tab order reaches the uploader with a visible focus ring; light theme only (criterion 12); at 375 px width the text reflows (see QA finding 3).
 

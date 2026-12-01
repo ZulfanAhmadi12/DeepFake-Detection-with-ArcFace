@@ -11,7 +11,7 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 
 ## Next actions
 
-- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) is in QA on branch `claude/plan-004-streamlit-detector-app` (not merged): Q1–Q13 passed; waiting for Q14 (user) and a reviewer re-check of QA finding 1 (upload copies kept in memory, fixed).
+- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) is in QA on branch `claude/plan-004-streamlit-detector-app` (not merged): Q1–Q14 passed (Q14 user-confirmed); waiting for a reviewer re-check of QA finding 1 (upload copies kept in memory, fixed) before QA passed.
 
 ## E2E slot
 
@@ -20,4 +20,4 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 
 ## Needs manual verification
 
-- Plan 004 Q14: the user uploads a dataset video of their choice (`uv run streamlit run app.py`, http://localhost:8501) and confirms the result and caveats are clear and the page is usable for the coursework demo.
+- None.
