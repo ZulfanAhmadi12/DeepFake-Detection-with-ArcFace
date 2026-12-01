@@ -59,6 +59,35 @@ uv run python -m deepfake_detector.figures
 - **Privacy.** `data/` and `reports/` are gitignored. Figures and their CSVs hold aggregate
   statistics and dataset video IDs only, no faces or file paths.
 
+## Training and results
+
+```sh
+uv run python -m deepfake_detector.train
+```
+
+- **What it does.** Reads `data/features/features_v1.csv`, keeps the rows with status `ok`
+  (the others are counted in the report) and trains the paper's XGBoost classifier with its
+  published settings (no tuning) on the 9 features. Takes about 1.5 minutes on CPU.
+- **Grouped cross-validation.** Videos are grouped by the identities they show (`identities`
+  column): an original, its fake and any video sharing a face with them, directly or through a
+  chain, form one group. `StratifiedGroupKFold(5, shuffle, seed 42)` keeps each group inside one
+  fold, so a score cannot come from recognising a person or a background. Early stopping uses a
+  grouped ~20 % validation split of each training fold, never the test fold.
+- **Final model.** Trained on all `ok` rows with the median best tree count from the folds and
+  saved to `models/detector/detector_v1.json` plus `detector_v1.meta.json` (feature-spec §5).
+  `training.load_model()` refuses a model whose `spec_version`, `feature_names` or
+  `model_sha256` differs from the running code.
+- **Studies.** A learning curve (20-100 % of each fold's training groups, 5 draws each) and all
+  511 feature subsets (paper Table 3), both on the same folds.
+- **Outputs.** `reports/results/` (fold assignment, per-fold and summary metrics, confusion
+  matrix, out-of-fold predictions, learning-curve runs, `feature_subsets.csv`, `report.md`) and
+  `reports/figures/` (F4 learning curve, F5 feature importance, each PNG with a CSV). The report's
+  numbers are read back from those files; it compares them with the paper and lists the
+  limitations. Options: `--features`, `--models-dir`, `--results-dir`, `--figures-dir`, `--quiet`.
+  Two runs give the same folds, metrics, ranking and model file.
+- **Privacy.** `models/` and `reports/` are gitignored. Outputs hold dataset video IDs and
+  aggregate numbers only.
+
 ## Development
 
 ```sh
@@ -77,3 +106,7 @@ Key functions the user studies later (R13, changed 2026-11-30); the implementer 
 - `pairwise_similarities()` in `src/deepfake_detector/features.py`: similarity matrix, upper
   triangle only.
 - `compute_features()` in `src/deepfake_detector/features.py`: the 9 distribution statistics.
+- `identity_groups()` in `src/deepfake_detector/grouping.py`: identity graph → groups
+  (union-find), so no person is on both sides of a split.
+- `cross_validate()` in `src/deepfake_detector/training.py`: the grouped 5-fold CV loop with
+  early stopping on an inner split, and `fit_with_early_stopping()` that it calls.

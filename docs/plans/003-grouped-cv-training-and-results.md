@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Ready for implementation |
+| **Status** | Review |
 | **References** | requirements R6, R7, R8, R13; contract `docs/engineering/feature-spec.md` §§3, 5, 7; paper Methods § Classification and Results § Feature Importance (`docs/papers/norman-farid-2026-deepfake-biometric-anomalies.md`) |
 | **Prerequisites** | plan 002 at QA passed **and merged into develop** (feature table `data/features/features_v1.csv`) |
-| **Implementation commits** | (implementer) |
+| **Implementation commits** | Branch `claude/plan-003-grouped-cv-training-and-results`: `c52aeff..HEAD` (one commit, `feat(003): …`) |
 | **Review** | (link to `docs/reviews/003-grouped-cv-training-and-results-r1.md`) |
-| **E2E slot** | (implementer) |
+| **E2E slot** | not taken by implementation (CPU only, no dev server); QA takes it for T6 |
 
 ## Summary
 
@@ -68,11 +68,11 @@ Cross-validation tests every video exactly once on a model that never saw it. Gr
 
 ## Tasks
 
-- [ ] T1 `grouping.py` + tests
-- [ ] T2 `training.py` (CV, final model, save/load) + tests
-- [ ] T3 `studies.py` (learning curve, 511 subsets) + tests
-- [ ] T4 `train.py` CLI, F4–F5, `report.md`
-- [ ] T5 README "Training and results" and "Study later"
+- [x] T1 `grouping.py` + tests
+- [x] T2 `training.py` (CV, final model, save/load) + tests
+- [x] T3 `studies.py` (learning curve, 511 subsets) + tests
+- [x] T4 `train.py` CLI, F4–F5, `report.md`
+- [x] T5 README "Training and results" and "Study later"
 - [ ] T6 run on the real feature table (QA)
 
 ## QA scenarios

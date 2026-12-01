@@ -1,4 +1,5 @@
-"""Shared fixtures: tiny synthetic videos (no people) and synthetic embedding caches."""
+"""Shared fixtures: tiny synthetic videos (no people), synthetic embedding caches and feature
+tables."""
 
 from __future__ import annotations
 
@@ -10,7 +11,7 @@ import numpy as np
 import pytest
 from numpy.typing import NDArray
 
-from deepfake_detector import SPEC_VERSION, cache
+from deepfake_detector import SPEC_VERSION, cache, features, featurize
 
 MakeVideo = Callable[[str, int], Path]
 Dataset = tuple[Path, Path]  # (manifest, cache dir)
@@ -81,3 +82,50 @@ def dataset(tmp_path: Path) -> Dataset:
     write_cache(emb, "original", "025", unit_rows(70, 3))
     write_cache(emb, "Deepfakes", "025_067", unit_rows(65, 4))
     return write_manifest(tmp_path, [("006", "002"), ("025", "067")]), emb
+
+
+def write_feature_table(
+    path: Path,
+    n_pairs: int,
+    *,
+    seed: int = 0,
+    shift: float = 3.0,
+    shuffle_labels: bool = False,
+    chains: int = 0,
+    sha: str = SHA,
+    spec_version: int = SPEC_VERSION,
+    not_ok: int = 0,
+) -> Path:
+    """A synthetic feature table (feature-spec §7): ``n_pairs`` originals and their fakes.
+
+    Fake features are the real ones' distribution shifted by ``shift`` (separable for a large
+    shift). Sources are outside the target set except for the first ``chains`` pairs, whose
+    fake uses the next pair's target (linking the two pairs into one group). The last
+    ``not_ok`` originals get status ``not_enough_frames``. ``shuffle_labels`` draws the labels
+    at random, independent of the features.
+    """
+    rng = np.random.default_rng(seed)
+    rows: list[featurize.FeatureRow] = []
+    for i in range(n_pairs):
+        pair = f"{i:03d}"
+        source = f"{(i + 1):03d}" if i < chains else f"{500 + i:03d}"
+        for subset, label, video_id, identities in (
+            ("original", 0, pair, pair),
+            ("Deepfakes", 1, f"{pair}_{source}", f"{pair};{source}"),
+        ):
+            values = rng.normal(size=len(features.FEATURE_NAMES)) + shift * label
+            shown = int(rng.integers(0, 2)) if shuffle_labels else label
+            excluded = subset == "original" and i >= n_pairs - not_ok
+            rows.append(
+                featurize.FeatureRow(
+                    featurize.VideoRef(video_id, subset, pair, identities, shown),
+                    features.STATUS_NOT_ENOUGH_FRAMES if excluded else features.STATUS_OK,
+                    total_frames=400 + i,
+                    n_valid=10 if excluded else 380 + i,
+                    values=None if excluded else values.astype(np.float64),
+                    spec_version=spec_version,
+                    model_sha256=sha,
+                )
+            )
+    featurize.write_table(path, rows)
+    return path

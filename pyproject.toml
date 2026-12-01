@@ -10,7 +10,9 @@ dependencies = [
     "numpy>=2.4.6",
     "onnxruntime-gpu[cuda,cudnn]>=1.32.0,<1.33",
     "opencv-python-headless>=5.1.0.95",
+    "scikit-learn>=1.9.1",
     "scipy>=1.14",
+    "xgboost>=3.2.0",
 ]
 
 [dependency-groups]
@@ -47,6 +49,11 @@ ignore_missing_imports = true
 # dependency); features.py only calls stats.skew/kurtosis and wraps their results in float().
 [[tool.mypy.overrides]]
 module = ["scipy", "scipy.*"]
+ignore_missing_imports = true
+
+# scikit-learn ships no type information; training.py wraps its results in float()/np.asarray().
+[[tool.mypy.overrides]]
+module = ["sklearn", "sklearn.*"]
 ignore_missing_imports = true
 
 [tool.pytest.ini_options]
