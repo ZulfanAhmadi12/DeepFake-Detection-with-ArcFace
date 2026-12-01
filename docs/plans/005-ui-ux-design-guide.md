@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (paused 2026-12-01: Q1-Q13 passed; QA findings 1-2 fixed, finding 1 waits for a reviewer re-check; branch `claude/plan-005-ui-ux-design-guide-dfcc24`) |
+| **Status** | QA passed (2026-12-01; branch `claude/plan-005-ui-ux-design-guide-dfcc24`, not merged) |
 | **References** | requirements R14, R9–R11; ADR-002; contract `docs/engineering/design-system.md` (all sections); plan 004 § Copy and § Charts (unchanged unless listed below) |
 | **Prerequisites** | plan 004 at QA passed **and merged into develop** (this plan restyles its `app.py`, config and charts) |
-| **Implementation commits** | `dcd2811..HEAD` of `claude/plan-005-ui-ux-design-guide-dfcc24` (after rebase onto develop `dcd2811`): `17f4997` feat(005), then the QA fix commit `fix(005): QA` |
-| **Review** | [r1](../reviews/005-ui-ux-design-guide-r1.md): Go to QA; finding 1 (Low, page shows running state after Stop) carried, observed in Q10 |
-| **E2E slot** | held by plan 005 QA since 2026-12-01 (app on localhost:8504; a main-checkout server already ran on 8501 and was left alone) |
+| **Implementation commits** | `406c2b8..HEAD` of `claude/plan-005-ui-ux-design-guide-dfcc24` (rebased onto develop `406c2b8`): `81353dd` feat(005) (reviewed as `d240278`/`17f4997` in r1), `b468e30` fix(005) QA fixes (reviewed as `5d0ddb4` in r2), then QA docs commits |
+| **Review** | [r1](../reviews/005-ui-ux-design-guide-r1.md): Go to QA; [r2](../reviews/005-ui-ux-design-guide-r2.md): Go to QA (QA finding 1 fix verified). r1 #1 (Low) carried |
+| **E2E slot** | released 2026-12-01 (QA ran on localhost:8504; a main-checkout server on 8501 was left alone) |
 
 ## Summary
 
@@ -90,7 +90,7 @@ Written with `design:ux-copy` in the planner session; added to `app_text.py`.
 - [x] T2 probability scale + tests (`app_charts.probability_scale()`, `scale_zones()`, `scale_marker()`, `scale_alt()`)
 - [x] T3 `app.py` layout, tabs, notes, about, disabled button + AppTest (`tests/test_app.py`, plan 005 section)
 - [x] T4 README update and "Study later"
-- [ ] T5 QA in the browser pane
+- [x] T5 QA in the browser pane
 
 ## QA scenarios
 
@@ -120,7 +120,7 @@ Test videos: only FF++ C23 files from `data/ff-c23/`.
 
 ## QA results
 
-**Commit tested:** `17f4997` (rebased onto develop `dcd2811`) plus the QA fixes in the `fix(005): QA` commit; every scenario after Q2 ran on the fixed code, and Q2/Q3 were re-run after the fixes.
+**Commit tested:** `17f4997` plus the QA fixes `5d0ddb4` (now `81353dd` + `b468e30` after the rebase onto develop `406c2b8`, same code); every scenario after Q2 ran on the fixed code, and Q2/Q3 were re-run after the fixes. Gates re-run on the final commit after the rebase.
 **Automated gates (on the fixes):** lint ✔ (`ruff check`, `ruff format --check`) · type-check ✔ (`mypy src`, `mypy src app.py`) · test ✔ (277 passed, 1 deselected; plan 004 privacy subset 8 passed) · build n.a.
 **Environment:** QA app on `localhost:8504` (`uv run streamlit run app.py --server.port 8504`), because a Streamlit server from the main checkout was already listening on 8501; it was not touched. Uploads went through Streamlit's own frontend from a QA-only read-only file server on 127.0.0.1:8600 (three whitelisted files) via `DataTransfer`. Approved skills: `design:accessibility-review`, `design:ux-copy`.
 
@@ -144,8 +144,9 @@ QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
-| 1 | Implementation bug (criterion 3) | Q2 | While an analysis ran, the clicked `analyse` button stayed on the page as a faded but enabled stale element under the disabled copy (`analyse_running`): Streamlit keys elements per widget, so the copy could not replace it until the run ended. AppTest cannot see stale elements. | Fixed in `fix(005): QA`: the click is read from session state before the button is drawn, and the one `analyse` button is drawn disabled; no second key, no callback. Regression test `test_button_disabled_while_the_analysis_runs` now asserts `[("analyse", True)]` (fails on `17f4997`). Live: one disabled button for the whole run. | **Yes**: touches `upload_and_analyse()` in `app.py` (tier A file); the upload/temp/release lines are unchanged. |
+| 1 | Implementation bug (criterion 3) | Q2 | While an analysis ran, the clicked `analyse` button stayed on the page as a faded but enabled stale element under the disabled copy (`analyse_running`): Streamlit keys elements per widget, so the copy could not replace it until the run ended. AppTest cannot see stale elements. | Fixed in `fix(005): QA`: the click is read from session state before the button is drawn, and the one `analyse` button is drawn disabled; no second key, no callback. Regression test `test_button_disabled_while_the_analysis_runs` now asserts `[("analyse", True)]` (fails on `17f4997`). Live: one disabled button for the whole run. | Yes: done in [r2](../reviews/005-ui-ux-design-guide-r2.md), Go to QA, no new findings. |
 | 2 | Implementation bug (criterion 4) | Q3 | At 50 % the marker line covered the "uncertain" zone label. | Fixed in `fix(005): QA`: zone labels sit below the bar, where the marker never reaches (`app_charts.py` layout constants, chart 104 px). Regression test `test_marker_never_covers_a_zone_label` (fails on `17f4997`). | No (chart only). |
+| 3 | Carried Low (review r1 #1) | Q10 | After Stop mid-analysis the page keeps the frozen progress bar, running caption and disabled button until the next interaction; no temp copy is left and the upload is released. | Carried (allowed by r1 and r2); for a later plan. | n/a |
 
 Notes (not findings, for the planner):
 

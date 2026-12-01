@@ -47,7 +47,7 @@ compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full 
   final model and results report (plan 003).
 - Done: a local Streamlit app that analyses an uploaded video and shows a probability with
   caveats (plan 004, QA passed); see "Using the app".
-- In review: the app restyled per the design guide (plan 005).
+- Done: the app restyled per the design guide (plan 005, QA passed).
 
 ## Data, models and licences
 

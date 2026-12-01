@@ -11,11 +11,11 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 
 ## Next actions
 
-- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) passed QA on branch `claude/plan-004-streamlit-detector-app`; the user merges it into develop. Carried Lows for a later plan: mobile chart width, review r2 #7 (copy-to-temp `OSError` text) and #8 (stale-folder cleanup with two servers). Plan 005 (UI/UX per design guide, tier A) is in QA (review r1: Go to QA): Q1-Q13 passed (Q13 confirmed by the user), two QA findings fixed; QA finding 1 waits for a reviewer re-check.
+- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) passed QA on branch `claude/plan-004-streamlit-detector-app`; the user merges it into develop. Carried Lows for a later plan: mobile chart width, review r2 #7 (copy-to-temp `OSError` text) and #8 (stale-folder cleanup with two servers). Plan 005 (UI/UX per design guide, tier A) passed QA on branch `claude/plan-005-ui-ux-design-guide-dfcc24` (reviews r1, r2: Go to QA); the user merges it into develop. Carried Low: page keeps the running state after Stop (review 005 r1 #1). Planner notes from QA: the intro and the credit caption repeat the citation; "9 measurements" vs "Nine statistics".
 
 ## E2E slot
 
-- Held by: plan 005 QA (since 2026-12-01; app on localhost:8504, because a main-checkout server already runs on 8501)
+- Held by: none (released by plan 005 QA, 2026-12-01)
 - Queue: none
 
 ## Needs manual verification
