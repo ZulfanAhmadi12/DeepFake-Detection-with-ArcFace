@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review |
+| **Status** | QA |
 | **References** | requirements R15, R16, R12; contract `docs/engineering/feature-spec.md` §§5, 6, 6.1; ADR-001 Amendment 1 (GPU stack); Non-negotiable rules 1, 2 |
 | **Prerequisites** | plan 005 merged (develop `3083c24` or later) |
 | **Implementation commits** | Implementer: Claude Code (Opus) on `claude/plan-006-install-guide-macos-and-model-download`, base develop `5d4a784` (rebased from `f3f781b`, then `720e515`); range `5d4a784..HEAD` of that branch: T1 `b9dacce`, T2 `d406697`, T3 `14de9c6`, review r1 fixes `a5d2704`, Open question 1 app texts = the last commit. Windows versions unchanged (`uv export` before/after differs in markers only). macOS verified by lock resolution only (no Mac): arm64 resolves from wheels with macOS ≥ 15 (opencv-python-headless 5.1 ships `macosx_15_0` only), 67 packages, CPU onnxruntime, no NVIDIA; Intel Macs not added (no onnxruntime 1.32 x86_64 wheel); xgboost needs `brew install libomp` (its wheel links `@rpath/libomp.dylib`, not bundled; xgboost's own load error names the fix, README covers it, no app code change). |
 | **Review** | [r1](../reviews/006-install-guide-macos-and-model-download-r1.md): Go to QA; user chose to fix Low 1-3 first (2026-12-01): fixed in `a5d2704` |
-| **E2E slot** | (implementer) |
+| **E2E slot** | Held by plan 006 QA since 2026-12-01 (QA app on localhost:8504/8505; 8501 belongs to another server, not touched) |
 
 ## Summary
 
@@ -66,7 +66,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 - [x] T1 platform-conditional dependencies + lock + tests
 - [x] T2 `detector.py` fetch/verify/package + tests
 - [x] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
-- [ ] T4 QA: fresh-clone install on Windows; macOS resolution check
+- [ ] T4 QA: fresh-clone install on Windows; macOS resolution check (Q1-Q11 passed; Q12, Q13 need the user)
 
 ## QA scenarios
 
@@ -94,12 +94,26 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** `9dce742` (branch rebased on develop `5d4a784`; no later code change).
+**Automated gates:** lint ✔ (`ruff check`, `ruff format --check`) · type-check ✔ (`mypy src`) · test ✔ (336 passed, 1 deselected; `-m slow` 1 passed) · build n.a.
+**Environment:** fresh `git clone --branch` of this branch into a scratch folder whose path has a space (`…/qa006/fresh clone`), outside the repository. The release was replaced by `python -m http.server` on 127.0.0.1:8765 serving the `detector package` output (good), 8766 (one byte flipped, same size) and 8767 (oversized file). QA apps ran from the clone on localhost:8504 (GPU) and 8505 (`CUDA_VISIBLE_DEVICES=-1`). Uploads went through Streamlit's own uploader from a QA-only read-only server on 127.0.0.1:8600 that served one whitelisted file (`original/006.mp4`) and logged nothing. All QA servers were stopped afterwards; no `deepfake-check-*` temp folder was left. Proposed skills (`superpowers:verification-before-completion`, `design:ux-copy`) were not approved in this session; the same checks were done by hand.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Passed | Fresh clone: `uv sync` 7 s from the warm uv cache (first-time download not measured), installs `onnxruntime-gpu` 1.32.0 with CUDA; `weights fetch` verified and extracted (archive copied in beforehand to avoid a second 289 MB download; hash still checked); `detector fetch --base-url http://127.0.0.1:8765` made 3 GETs, all "downloaded, verified", files in `models/detector/` and `data/features/`, no `*.download*` left. |
+| Q2 | Passed | App from the clone (GPU): `original/006.mp4` → 23 %, "Leans towards real", 296 of 310 frames, same as develop; no CPU notice; training comparison shown, so the fetched `features_v1.csv` matched the model. |
+| Q3 | Passed | `uv export` name==version of develop's lock vs the branch's: 80 = 80, identical; Windows `uv pip compile --only-binary :all:` sets identical (76 packages); `uv lock --check` passes. |
+| Q4 | Passed | `MACOSX_DEPLOYMENT_TARGET=15.0 uv pip compile --python-platform aarch64-apple-darwin --only-binary :all:` on the locked set: 67 packages, `onnxruntime==1.32.0`, no `onnxruntime-gpu`, `nvidia-*` or CUDA. |
+| Q5 | Passed | `CUDA_VISIBLE_DEVICES=-1` (8505): CPU notice shown, same 23 % and 296/310 frames; about 65 s for 310 frames. |
+| Q6 | Passed | Same-size file with one byte flipped: "does not match feature-spec section 6.1 (SHA-256 …)", exit 1, no file left in the target folders (only the empty `models/detector/`); oversized file: "the server sent a different file", exit 1, nothing left. |
+| Q7 | Passed | Rerun in the clone: three "already present, verified", no new request on the server log. |
+| Q8 | Passed | Server down (127.0.0.1:8799): "could not download … check your internet connection … release page URL", exit 1, no files; rerun against a running server downloaded and verified all three. Default URL against real GitHub before the release exists: HTTP 404 with the same message and the release page. |
+| Q9 | Passed | `detector package` in the clone: `dist/detector-v1/` with 3 files whose sizes and SHA-256 equal §6.1; printed steps say it uploads nothing; the release-notes table equals §6.1 and states the non-commercial licence. |
+| Q10 | Passed | Clone and worktree: `git ls-files models data dist` empty; `git check-ignore` matches `dist/`, `models/`, `data/`; clone `git status` clean. |
+| Q11 | Passed | Browser log during Q2: only localhost:8504 and the QA upload server; the app process had only loopback connections mid-analysis; in code only `download.py` opens URLs (used by `weights fetch` / `detector fetch`); app logs hold no video name or path. |
+| Q12 🔑 | Needs manual verification | The user reads the README "Install and run" Windows and macOS steps on the branch and confirms they are clear enough for a classmate. |
+| Q13 🔑 | Needs manual verification | Needs the user to publish the `detector-v1` release with the packaged files; then `detector fetch` against the real GitHub URL in a fresh folder, and the app runs. |
+| Extra (Open question 1) | Passed | With `models/detector` moved aside and a fresh server, analysing shows the new text: `detector fetch` first, `train` as the alternative, both as code. Restored afterwards. |
 
 QA findings:
 
