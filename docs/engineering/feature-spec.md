@@ -44,7 +44,7 @@ Given kept embeddings E (N × 512, float32, each row L2-normalised to length 1, 
 | 7 | `var_mean_ratio` | variance / mean |
 | 8 | `kurt_var_ratio` | kurtosis / variance |
 
-- If variance == 0 or mean == 0, the ratios are undefined: the video gets no feature vector, reason `degenerate_distribution`.
+- If variance == 0 or mean == 0, or any of the 9 computed values is not finite (NaN or ±inf, e.g. scipy's moments losing precision when the variance is tiny but not zero), the video gets no feature vector, reason `degenerate_distribution`. Rows with status `ok` therefore always hold 9 finite values. (Amended 2026-12-01, plan 002 review r1 finding 1; SPEC_VERSION unchanged: `ok` values and caches are unaffected.)
 - The paper writes the similarity as cos⁻¹(v₁·v₂) but gives its range as [−1, 1]; this spec uses the dot product.
 
 ## 4. Embedding cache format
