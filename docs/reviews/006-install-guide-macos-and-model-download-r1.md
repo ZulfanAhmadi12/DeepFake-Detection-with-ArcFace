@@ -74,4 +74,8 @@ None (first round).
 - **Mac (Needs manual verification, already listed):**
   - `detector fetch` does not import xgboost, so it works even without libomp.
   - The app imports xgboost at start-up through `training`, so without libomp the page shows xgboost's own load error, which names `brew install libomp`. Confirm the wording on a real Mac.
-- **Open question 1** (the app's "model missing" copy names `train`) is a pending planner decision. It does not block this plan; the README troubleshooting covers it.
+- **Open question 1** (the app's "model missing" copy names `train`) has been decided: the user said yes, change it in plan 006 (relayed by the lead, 2026-12-01). The implementer will change two texts in `app_text.py` together with any fixes:
+  - "model missing" will name `detector fetch` first, with training as the alternative;
+  - "model refused" will name `detector fetch --force` or retraining.
+
+  This is not a finding of this round. Check the new texts in r2 or in QA. When they change, the README troubleshooting line "(The message also mentions `train`…)" needs updating too.
