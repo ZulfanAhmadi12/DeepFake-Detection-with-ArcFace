@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review (implementer, 2026-12-01; branch `claude/plan-005-ui-ux-design-guide-dfcc24`, base develop `4dfb614`) |
+| **Status** | QA (paused 2026-12-01: Q13 waits for the user; QA findings 1-2 fixed, finding 1 needs a reviewer re-check; branch `claude/plan-005-ui-ux-design-guide-dfcc24`) |
 | **References** | requirements R14, R9–R11; ADR-002; contract `docs/engineering/design-system.md` (all sections); plan 004 § Copy and § Charts (unchanged unless listed below) |
 | **Prerequisites** | plan 004 at QA passed **and merged into develop** (this plan restyles its `app.py`, config and charts) |
-| **Implementation commits** | `4dfb614..HEAD` of `claude/plan-005-ui-ux-design-guide-dfcc24` (one commit: feat(005)) |
-| **Review** | (link to `docs/reviews/005-ui-ux-design-guide-r1.md`) |
-| **E2E slot** | not held yet (QA after review) |
+| **Implementation commits** | `dcd2811..HEAD` of `claude/plan-005-ui-ux-design-guide-dfcc24` (after rebase onto develop `dcd2811`): `17f4997` feat(005), then the QA fix commit `fix(005): QA` |
+| **Review** | [r1](../reviews/005-ui-ux-design-guide-r1.md): Go to QA; finding 1 (Low, page shows running state after Stop) carried, observed in Q10 |
+| **E2E slot** | held by plan 005 QA since 2026-12-01 (app on localhost:8504; a main-checkout server already ran on 8501 and was left alone) |
 
 ## Summary
 
@@ -116,18 +116,38 @@ Test videos: only FF++ C23 files from `data/ff-c23/`.
 
 | # | Question (implementer) | Answer (planner with the user) |
 |---|---|---|
-| 1 | Criterion 1 / design guide § 4: Streamlit 1.67 has one radius option for widgets and containers (`theme.baseRadius`, plus `buttonRadius`); there is no separate container radius, so the 12 px container radius cannot be set without CSS. Chosen: `baseRadius = "8px"` for everything (containers too), no CSS. Other keys used: `borderColor`, `linkColor` + `linkUnderline`, `codeTextColor`/`codeBackgroundColor`, `dataframe*`, `headingFontSizes`, and the semantic `blue*`/`yellow*`/`red*`/`green*` text and background colours (st.info → § 2 info, st.warning → warning, st.error → error, st.success → success). Not blocking; answer only if 12 px containers are required. | |
+| 1 | Criterion 1 / design guide § 4: Streamlit 1.67 has one radius option for widgets and containers (`theme.baseRadius`, plus `buttonRadius`); there is no separate container radius, so the 12 px container radius cannot be set without CSS. Chosen: `baseRadius = "8px"` for everything (containers too), no CSS. Other keys used: `borderColor`, `linkColor` + `linkUnderline`, `codeTextColor`/`codeBackgroundColor`, `dataframe*`, `headingFontSizes`, and the semantic `blue*`/`yellow*`/`red*`/`green*` text and background colours (st.info → § 2 info, st.warning → warning, st.error → error, st.success → success). Not blocking; answer only if 12 px containers are required. | User 2026-12-01: use one 8 px radius for widgets and containers, no CSS; design guide v1.1 § 4. |
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** `17f4997` (rebased onto develop `dcd2811`) plus the QA fixes in the `fix(005): QA` commit; every scenario after Q2 ran on the fixed code, and Q2/Q3 were re-run after the fixes.
+**Automated gates (on the fixes):** lint ✔ (`ruff check`, `ruff format --check`) · type-check ✔ (`mypy src`, `mypy src app.py`) · test ✔ (277 passed, 1 deselected; plan 004 privacy subset 8 passed) · build n.a.
+**Environment:** QA app on `localhost:8504` (`uv run streamlit run app.py --server.port 8504`), because a Streamlit server from the main checkout was already listening on 8501; it was not touched. Uploads went through Streamlit's own frontend from a QA-only read-only file server on 127.0.0.1:8600 (three whitelisted files) via `DataTransfer`. Approved skills: `design:accessibility-review`, `design:ux-copy`.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Passed | Header, method credit, bordered upload step with privacy note; no sidebar, no decoration bar; page colours only slate tokens (the only other colour is Streamlit's hidden skip link, slate when focused). |
+| Q2 | Passed | `original/006.mp4`: one `analyse` button disabled for the whole run (sampled every 50 ms), running caption, frame progress; then result, scale, download, notes, tabs in § 5 order (after QA finding 1 fix). |
+| Q3 | Passed | 23 % marker in the "leans real" zone, matching the lean text; zone labels readable below the bar (after QA finding 2 fix); alt text names the percent and zone; 0/35/65/100 and the edges are covered by unit tests. |
+| Q4 | Passed | Tabs Similarity / 9 measurements / Table; axis labels `#475569` 12 px, grid `#E2E8F0`; histogram tooltip shows from/to/share; "Show the numbers" opens the bin table. |
+| Q5 | Passed | `Deepfakes/006_002.mp4`: 50 %, "Uncertain", same layout; equals plan 004's p = 0.4955. |
+| Q6 | Passed | About text verbatim per § New copy with 296 videos and 78 % from the model meta. |
+| Q7 | Passed | Text file as `junk.mp4`: one `st.error` with the unchanged text inside the result block; no scale, notes or tabs; uploader empty and usable. |
+| Q8 | Passed | 768 px: page scroll width = client width (768) in all three tabs; feature chart fits. Also 640 px (about 200 % zoom): no horizontal scroll. |
+| Q9 | Passed | Keyboard only: visible ink focus ring on skip link, uploader, download, expanders and tabs (arrow keys switch tabs); disabled Analyse is skipped. |
+| Q10 | Passed | After Analyse, a junk upload and a Stop mid-analysis: no `deepfake-check-*` folder in the temp dir; plan 004 privacy tests pass; no file name or path in the server log. After Stop the page keeps the frozen progress bar, running caption and disabled button until the next interaction (review r1 finding 1, carried Low). |
+| Q11 | Passed | All requests to localhost:8504 (plus the QA file server); fonts from Streamlit static; no `unsafe_allow_html`, `st.html`, `<style>` or URLs in UI files; `[server]`/`[browser]`/`[client]` unchanged. |
+| Q12 | Passed | `git status` shows only plan files; nothing under `data/`, `models/`, `reports/`, `docs/papers/`, `samples/` tracked (all gitignored). |
+| Q13 🔑 | Needs manual verification | Waits for the user: analyse a dataset video and confirm the page is calm, clear and ready for the coursework demo. |
 
 QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
+| 1 | Implementation bug (criterion 3) | Q2 | While an analysis ran, the clicked `analyse` button stayed on the page as a faded but enabled stale element under the disabled copy (`analyse_running`): Streamlit keys elements per widget, so the copy could not replace it until the run ended. AppTest cannot see stale elements. | Fixed in `fix(005): QA`: the click is read from session state before the button is drawn, and the one `analyse` button is drawn disabled; no second key, no callback. Regression test `test_button_disabled_while_the_analysis_runs` now asserts `[("analyse", True)]` (fails on `17f4997`). Live: one disabled button for the whole run. | **Yes**: touches `upload_and_analyse()` in `app.py` (tier A file); the upload/temp/release lines are unchanged. |
+| 2 | Implementation bug (criterion 4) | Q3 | At 50 % the marker line covered the "uncertain" zone label. | Fixed in `fix(005): QA`: zone labels sit below the bar, where the marker never reaches (`app_charts.py` layout constants, chart 104 px). Regression test `test_marker_never_covers_a_zone_label` (fails on `17f4997`). | No (chart only). |
+
+Notes (not findings, for the planner):
+
+- Copy (`design:ux-copy`): the intro already names Norman & Farid (WACV 2026) and the new credit caption repeats it; the tab says "9 measurements" while the About text says "Nine statistics". Copy is a contract, left unchanged.
+- Accessibility (`design:accessibility-review`): `lang="en"`, `header`/`main` landmarks, every control named, all text pairs at least 4.5:1 (tests). Streamlit's own heading anchors (16 px) and uploader remove/add icons (14-20 px) are small targets; the 44 px target rule is AAA, not AA, and these are Streamlit chrome. The chart toolbar's hover tint is Streamlit's light blue (not themeable without CSS).

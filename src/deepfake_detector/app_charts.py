@@ -44,12 +44,13 @@ ZONE_LABEL = {
     result.LEAN_UNCERTAIN: app_text.SCALE_ZONE_UNCERTAIN,
     result.LEAN_DEEPFAKE: app_text.SCALE_ZONE_DEEPFAKE,
 }
-SCALE_HEIGHT = 88
+SCALE_HEIGHT = 104
 """Whole chart height in px; Streamlit fits the chart, axis labels included, into it."""
 _Y = alt.Scale(domain=[0, 10], nice=False)
 """Vertical layout on a fixed 0-10 scale (bottom to top), so the marks follow the plot height
-that the fit leaves: rule 0-7.4, bar 1-6.4, zone labels 3.7, marker label from 7.8 up."""
-_RULE, _BAR, _ZONE_LABEL_Y, _MARKER_LABEL_Y = (0.0, 7.4), (1.0, 6.4), 3.7, 7.8
+that the fit leaves: zone labels 1.2 (below the bar, where the marker never reaches: plan 005
+QA finding 2), rule 3.0-8.0, bar 3.4-7.6, marker label from 8.3 up."""
+_RULE, _BAR, _ZONE_LABEL_Y, _MARKER_LABEL_Y = (3.0, 8.0), (3.4, 7.6), 1.2, 8.3
 EDGE_PERCENT = 6
 """A marker label this close to 0 or 100 % is aligned inwards so it stays inside the scale."""
 

@@ -211,3 +211,15 @@ def test_no_custom_html_css_or_remote_assets(path: Path) -> None:
     for forbidden in ("unsafe_allow_html", "st.html", "<style", "components.v1", "st.iframe"):
         assert forbidden not in source
     assert not re.search(r"https?://", source)
+
+
+def test_marker_never_covers_a_zone_label() -> None:
+    """QA finding 2: the marker line crossed the "uncertain" label at 50 %. Zone labels sit
+    below the rule's lowest point on the shared y scale, at every marker position."""
+    for p in (0.0, 0.175, 0.5, 0.825, 1.0):
+        bands, zone_labels, rule, label = charts.probability_scale(p).to_dict()["layer"]
+        assert zone_labels["mark"]["type"] == "text" and rule["mark"]["type"] == "rule"
+        label_y = zone_labels["encoding"]["y"]["datum"]
+        assert label_y < rule["encoding"]["y"]["datum"] < rule["encoding"]["y2"]["datum"]
+        assert label_y < bands["encoding"]["y"]["datum"]
+        assert label["encoding"]["y"]["datum"] > rule["encoding"]["y2"]["datum"]

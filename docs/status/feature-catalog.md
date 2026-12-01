@@ -6,4 +6,4 @@
 | Pairwise similarity + 9 features + report figures | R4, R5, R7 | [002](../plans/002-similarity-features-and-figures.md) | Done (QA passed 2026-12-01; merged) |
 | Grouped 5-fold CV, final model, learning curve, feature study | R6–R8 | [003](../plans/003-grouped-cv-training-and-results.md) | Done (QA passed 2026-12-01; merged) |
 | Streamlit detector app | R9–R12 | [004](../plans/004-streamlit-detector-app.md) | Done (QA passed 2026-12-01; branch `claude/plan-004-streamlit-detector-app`, merge pending) |
-| UI/UX per design guide | R14, R9–R11 | [005](../plans/005-ui-ux-design-guide.md) | In review (implemented 2026-12-01 on branch `claude/plan-005-ui-ux-design-guide-dfcc24`; QA after review) |
+| UI/UX per design guide | R14, R9–R11 | [005](../plans/005-ui-ux-design-guide.md) | In QA (2026-12-01, branch `claude/plan-005-ui-ux-design-guide-dfcc24`; Q13 and a re-check of QA finding 1 pending) |

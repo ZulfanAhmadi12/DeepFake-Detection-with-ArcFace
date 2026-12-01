@@ -253,15 +253,17 @@ def upload_and_analyse() -> None:
             max_upload_size=support.MAX_UPLOAD_MB,
             key=f"video_{state.upload_round}",
         )
-        button = st.empty()
+        # A click is already in session state when this run starts, so the one button is
+        # drawn disabled for the whole analysis (criterion 3). A second, disabled copy under
+        # another key would leave the clicked one on the page as an enabled stale element
+        # until the run ends (plan 005 QA finding 1). No callback: see plan 004 QA finding 1.
+        clicked = upload is not None and bool(state.get("analyse", False))
+        st.button(text.BUTTON, type="primary", disabled=upload is None or clicked, key="analyse")
     try:
         if upload is not None:
             state.pop("outcome", None)  # a new video replaces the previous result
-        if not button.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
+        if not clicked:
             return
-        # The same button, disabled while the analysis runs, so it cannot start twice
-        # (criterion 3); the next run shows the normal one again.
-        button.button(text.BUTTON, type="primary", disabled=True, key="analyse_running")
         st.caption(text.RUNNING_CAPTION)
         ctx = get_script_run_ctx()
         try:

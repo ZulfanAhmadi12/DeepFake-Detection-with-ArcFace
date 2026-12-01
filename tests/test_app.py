@@ -405,7 +405,8 @@ def test_button_disabled_while_the_analysis_runs(make_video: MakeVideo) -> None:
         at = AppTest.from_file(str(APP), default_timeout=TIMEOUT).run()
         at.file_uploader[0].upload("clip.avi", video_bytes(make_video)).run()
         at.button(key="analyse").click().run()
-    assert [(b.key, b.disabled) for b in at.button] == [("analyse_running", True)]
+    # One button, the clicked one, disabled (QA finding 1: no second copy under another key).
+    assert [(b.key, b.disabled) for b in at.button] == [("analyse", True)]
     assert app_text.RUNNING_CAPTION in [c.value for c in at.caption]
     assert "outcome" not in at.session_state
     assert ours() == before
