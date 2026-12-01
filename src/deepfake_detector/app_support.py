@@ -24,6 +24,7 @@ import xgboost as xgb
 from numpy.typing import NDArray
 
 from . import featurize, training
+from .app_charts import chart_theme
 from .features import FEATURE_NAMES, STATUS_OK
 from .figures import FAKE, INK, REAL, SIM_BIN, SIM_EDGES, SIM_HIGH, SIM_LOW, VIOLET
 from .training import sha256_file
@@ -247,7 +248,21 @@ def histogram_chart(below: int, counts: NDArray[np.int64]) -> alt.Chart:
         )
         .properties(height=260)
     )
-    return chart
+    return chart_theme(chart)
+
+
+def histogram_table(below: int, counts: NDArray[np.int64]) -> pd.DataFrame:
+    """Table view of the histogram (plan 005 criterion 7): pair count and share per bin, with
+    the same column titles as the chart's tooltip."""
+    data = histogram_frame(below, counts)
+    return pd.DataFrame(
+        {
+            "from": data["lo"],
+            "to": data["hi"],
+            "frame pairs": counts.astype(int),
+            "share (%)": data["share"].round(2),
+        }
+    )
 
 
 def _jitter(n: int, seed: int) -> NDArray[np.float64]:
@@ -322,4 +337,4 @@ def feature_chart(values: NDArray[np.float64], reference: pd.DataFrame) -> alt.F
         )
         .resolve_scale(y="independent")
     )
-    return chart
+    return chart_theme(chart)

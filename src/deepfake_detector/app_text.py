@@ -1,4 +1,5 @@
-"""All user-facing text of the app, exactly as plan 004 § Copy. Placeholders are filled by
+"""All user-facing text of the app, exactly as plan 004 § Copy and plan 005 § New copy
+(``WHY_HEADING`` and ``EXPLANATION_HEADING`` are the same text). Placeholders are filled by
 ``result.py`` and ``app.py``; no other module writes copy."""
 
 from __future__ import annotations
@@ -105,4 +106,33 @@ NOTICE_TEMP_LEFT = (
 ERROR_FACE_MODEL = (
     "The face model couldn't start. Restart the app; if it keeps happening, run `uv run python "
     "-m deepfake_detector.weights verify`."
+)
+
+# Plan 005 § New copy (design guide, ADR-002).
+METHOD_CREDIT = (
+    'Method: Norman & Farid, "Detecting Deepfake Talking Heads from Facial Biometric '
+    'Anomalies", WACV 2026.'
+)
+UPLOAD_HEADING = "1. Choose a video"
+RESULT_HEADING = "2. Result"
+RUNNING_CAPTION = "Analysing on this computer. Closing this tab stops the analysis."
+SCALE_ALT = 'Scale from 0 to 100 percent. This video is at {p} percent, in the "{zone}" zone.'
+SCALE_ZONE_REAL = "leans real"
+SCALE_ZONE_UNCERTAIN = "uncertain"
+SCALE_ZONE_DEEPFAKE = "leans deepfake"
+NOTES_HEADING = "Notes about this result"
+WHY_HEADING = "Why this estimate"
+TAB_SIMILARITY = "Similarity"
+TAB_MEASUREMENTS = "9 measurements"
+TAB_TABLE = "Table"
+HISTOGRAM_TABLE_EXPANDER = "Show the numbers"
+ABOUT_TITLE = "About this method"
+ABOUT_TEXT = (
+    "The app finds the largest face in every frame, turns each face into 512 identity numbers "
+    "with ArcFace, and compares every frame with every other frame. Real faces stay very "
+    "consistent; face swaps often leave small identity glitches. Nine statistics describe that "
+    "pattern, and a model trained on {n_train} FaceForensics++ videos turns them into an "
+    "estimate. In testing it was right about {cv_accuracy} % of the time. It was trained on one "
+    "face-swap method at one compression level, so other tools, filters or heavy compression "
+    "can make it less reliable. Your video is analysed on this computer and deleted afterwards."
 )

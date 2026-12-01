@@ -152,7 +152,7 @@ def test_result_with_training_reference(make_video: MakeVideo) -> None:
     at = run_app(video_bytes(make_video), reference=reference)
     assert app_text.FEATURE_CHART_CAPTION in texts(at)
     assert app_text.REFERENCE_HIDDEN not in texts(at)
-    assert len(at.dataframe[0].value) == 9
+    assert len(at.dataframe[-1].value) == 9  # plan 005: the histogram table comes first
 
 
 def test_cpu_notice(make_video: MakeVideo) -> None:
@@ -300,3 +300,112 @@ def test_no_copy_of_the_upload_survives_analyses(make_video: MakeVideo, kind: st
             if kind == "unreadable":
                 assert [e.value for e in at.error] == [app_text.ERROR_UNREADABLE]
     assert open_copies(len(data)) <= 1
+
+
+# --- plan 005: design guide layout (criteria 2-6, 8, 9) ---------------------------------------
+
+
+def kinds(at: AppTest) -> list[str]:
+    """Element types of the page in document order (nested blocks included)."""
+    found: list[str] = []
+
+    def walk(node: Any) -> None:
+        for child in getattr(node, "children", {}).values():
+            found.append(str(getattr(child, "type", "")))
+            walk(child)
+
+    walk(at.main)
+    return found
+
+
+def test_start_page_follows_the_design_guide() -> None:
+    at = run_app(None)
+    assert app_text.METHOD_CREDIT in [c.value for c in at.caption]
+    assert [h.value for h in at.header] == [app_text.UPLOAD_HEADING]
+    assert [e.label for e in at.expander] == [app_text.ABOUT_TITLE]
+    assert at.expander[0].proto.expanded is False  # collapsed
+    about = at.expander[0].markdown[0].value
+    assert about == app_text.ABOUT_TEXT.format(n_train=296, cv_accuracy=78)  # from META
+    assert not at.sidebar.children
+
+
+def test_result_page_sections_in_order(make_video: MakeVideo) -> None:
+    at = run_app(video_bytes(make_video), p=0.8)
+    assert [h.value for h in at.header] == [
+        app_text.UPLOAD_HEADING,
+        app_text.RESULT_HEADING,
+        app_text.NOTES_HEADING,
+        app_text.WHY_HEADING,
+    ]
+    assert [t.label for t in at.tabs] == [
+        app_text.TAB_SIMILARITY,
+        app_text.TAB_MEASUREMENTS,
+        app_text.TAB_TABLE,
+    ]
+    assert [e.label for e in at.expander] == [
+        app_text.HISTOGRAM_TABLE_EXPANDER,
+        app_text.ABOUT_TITLE,
+    ]
+    order = kinds(at)
+    # Result block: headline, lean, estimate line, probability scale, then the download.
+    assert (
+        order.index("subheader") < order.index("vega_lite_chart") < order.index("download_button")
+    )
+    # Upload step and result are the only bordered containers.
+    containers = [
+        c for c in at.main.children.values() if getattr(c, "type", "") == "flex_container"
+    ]
+    assert len(containers) == 2
+    assert [b.proto.flex_container.border for b in containers] == [True, True]
+    # The histogram is the first tab.
+    assert at.tabs[0].get("vega_lite_chart")
+    assert at.tabs[2].dataframe[0].value.shape[0] == 9
+
+
+def test_result_is_in_text_ink_with_notes_after_it(make_video: MakeVideo) -> None:
+    at = run_app(video_bytes(make_video), p=0.8)
+    assert not at.success and not at.info and not at.error  # no colour on the result
+    markdown = [m.value for m in at.markdown]
+    assert app_text.UNDER_LEAN in markdown
+    frames = next(i for i, m in enumerate(markdown) if m.startswith("60 of 120 frames usable"))
+    training = next(i for i, m in enumerate(markdown) if m.startswith("The model learned from"))
+    assert frames < training
+    assert markdown[training + 1] == app_text.CAVEAT_LARGEST_FACE  # plain text, no info icon
+    assert next(w.value for w in at.warning).startswith("Short video:")
+
+
+def test_errors_take_the_result_place(make_video: MakeVideo) -> None:
+    at = run_app(b"not a video\n" * 30, name="fake.mp4")
+    assert [h.value for h in at.header] == [app_text.UPLOAD_HEADING, app_text.RESULT_HEADING]
+    assert [e.value for e in at.error] == [app_text.ERROR_UNREADABLE]
+    assert "vega_lite_chart" not in kinds(at)
+    assert not at.tabs and not at.warning
+    assert [e.label for e in at.expander] == [app_text.ABOUT_TITLE]
+    assert at.file_uploader[0].value is None  # the upload step stays usable
+
+
+def test_button_disabled_while_the_analysis_runs(make_video: MakeVideo) -> None:
+    """Stop in the middle of the analysis: the page then shows what it showed while running
+    (criterion 3), and the temp copy is gone (plan 004 cleanup unchanged)."""
+    from streamlit.runtime.scriptrunner_utils.exceptions import StopException
+
+    def ours() -> set[str]:
+        return {p.name for p in Path(tempfile.gettempdir()).glob(f"{app_support.TEMP_PREFIX}*")}
+
+    class StoppedFaceModel(StubFaceModel):
+        def analyse(self, frame: Frame) -> FrameResult:
+            raise StopException()
+
+    before = ours()
+    with (
+        patch("deepfake_detector.app_support.load_detector", return_value=detector()),
+        patch("deepfake_detector.app_support.load_reference", return_value=None),
+        patch("deepfake_detector.faces.FaceModel", StoppedFaceModel),
+    ):
+        at = AppTest.from_file(str(APP), default_timeout=TIMEOUT).run()
+        at.file_uploader[0].upload("clip.avi", video_bytes(make_video)).run()
+        at.button(key="analyse").click().run()
+    assert [(b.key, b.disabled) for b in at.button] == [("analyse_running", True)]
+    assert app_text.RUNNING_CAPTION in [c.value for c in at.caption]
+    assert "outcome" not in at.session_state
+    assert ours() == before

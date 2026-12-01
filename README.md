@@ -47,6 +47,7 @@ compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full 
   final model and results report (plan 003).
 - Done: a local Streamlit app that analyses an uploaded video and shows a probability with
   caveats (plan 004, QA passed); see "Using the app".
+- In review: the app restyled per the design guide (plan 005).
 
 ## Data, models and licences
 
@@ -161,12 +162,23 @@ was trained on, the training comparison is hidden.
   it (every frame, largest face, the same filters, ArcFace, pairwise similarity, 9 features) and
   asks the saved model for P(deepfake). It runs on the GPU when available, otherwise on the CPU
   with a notice.
+- **Page layout** (design guide `docs/engineering/design-system.md`, plan 005). One page, top
+  to bottom: the header with the method credit; "1. Choose a video" (privacy note, uploader,
+  "Analyse video", which is disabled while an analysis runs); progress while running; "2.
+  Result"; "Notes about this result"; "Why this estimate"; and a collapsed "About this method".
+  Errors take the result's place. The theme is a calm light slate palette with no blue or orange
+  in the page itself, so in the charts blue always means real training videos and orange
+  deepfake ones. Fonts are Inter when installed, otherwise the system font; nothing is
+  downloaded.
 - **Result.** The probability as a whole percent with a plain-words lean (below 35 %: leans
   towards real; 35-65 %: uncertain; above 65 %: leans towards deepfake), never a bare
-  "FAKE"/"REAL". Under it: frames used and dropped per reason, the video length, and caveats
-  (what the model was trained on and its CV accuracy, largest face only, short videos, many
-  dropped frames). "Why this estimate" shows the similarity histogram, the 9 measurements next to
-  the training videos, and a table of them.
+  "FAKE"/"REAL", and a neutral grey 0-100 % scale with the three zones labelled and a marker at
+  the shown percent. "Notes about this result" lists frames used and dropped per reason and the
+  video length, then warnings (short video, many dropped frames, a temporary copy that couldn't be
+  deleted), then the standing caveats (what the model was trained on and its CV accuracy,
+  largest face only). "Why this estimate" has three tabs: the similarity histogram (with its
+  numbers in "Show the numbers"), the 9 measurements next to the training videos, and a table
+  of them.
 - **Download.** "Download results" saves `deepfake-analysis.json`: the probability, lean, frame
   counts, length, the 9 features and the model's version. No file name, path, frames or
   embeddings.
@@ -203,3 +215,6 @@ Key functions the user studies later (R13, changed 2026-11-30); the implementer 
   extraction shares, so training and app cannot drift.
 - `lean()` and `caveats()` in `src/deepfake_detector/result.py`: how a probability becomes
   honest words and which caveats a result gets.
+- `chart_theme()` in `src/deepfake_detector/app_charts.py`: the one Altair style every app chart
+  goes through (font, grey axes and labels, light grid, no border), so the charts follow the
+  design guide's tokens in one place (plan 005).

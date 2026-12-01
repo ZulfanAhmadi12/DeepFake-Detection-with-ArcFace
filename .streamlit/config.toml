@@ -13,5 +13,40 @@ gatherUsageStats = false
 # tracebacks go to the console only (the deprecated `false` would still show the stack trace).
 showErrorDetails = "none"
 
+# Plan 005 criterion 1: the design guide (docs/engineering/design-system.md §§ 2-4).
+# Light only and locked (no [theme.light]/[theme.dark] sections). Every value is a § 2 token;
+# tests/test_app_charts.py checks them against deepfake_detector.app_charts.
 [theme]
 base = "light"
+primaryColor = "#0F172A"            # primary: dark slate ink
+backgroundColor = "#FFFFFF"         # canvas
+secondaryBackgroundColor = "#F8FAFC"  # surface-subtle
+textColor = "#0F172A"               # text
+borderColor = "#E2E8F0"             # border
+linkColor = "#334155"               # link (underlined below, so not colour alone)
+linkUnderline = true
+codeTextColor = "#0F172A"           # error texts contain `uv run ...` commands
+codeBackgroundColor = "#F1F5F9"
+dataframeBorderColor = "#E2E8F0"
+dataframeHeaderBackgroundColor = "#F8FAFC"
+dataframeHeaderTextColor = "#475569"  # text-secondary
+
+# Semantic colours (§ 2). st.info uses Streamlit's blue palette: it is set to the neutral slate
+# info pair, so no blue appears in UI chrome and blue keeps meaning "real" in the charts.
+blueColor = "#334155"
+blueTextColor = "#334155"
+blueBackgroundColor = "#F1F5F9"
+# st.warning (yellow palette), st.error (red), st.success (green).
+yellowTextColor = "#8A3B0B"
+yellowBackgroundColor = "#FFF7ED"
+redTextColor = "#912018"
+redBackgroundColor = "#FEF3F2"
+greenTextColor = "#12613E"
+greenBackgroundColor = "#ECFDF3"
+
+# § 3: Inter when installed, else the system sans-serif stack; no font is downloaded.
+font = "Inter, Segoe UI, system-ui, -apple-system, Roboto, Arial, sans-serif"
+headingFontSizes = ["2rem", "1.5rem", "1.25rem"]  # st.title 32 px, st.header 24, st.subheader 20
+
+# § 4: 8 px controls. Streamlit 1.67 has no separate container radius (plan Open question 1).
+baseRadius = "8px"

@@ -12,12 +12,14 @@ similarities). Errors are shown with fixed texts; no file name or path reaches t
 from __future__ import annotations
 
 import json
+from collections.abc import Mapping
 from typing import Any
 
 import streamlit as st
 from streamlit.runtime.scriptrunner import get_script_run_ctx
 
 from deepfake_detector import analyze, result, weights
+from deepfake_detector import app_charts as charts
 from deepfake_detector import app_support as support
 from deepfake_detector import app_text as text
 from deepfake_detector.analyze import AnalysisResult
@@ -123,47 +125,31 @@ def scored(
     return {"analysis": analysis, "p": p, "cpu": cpu}
 
 
-def show_result(analysis: AnalysisResult, p: float, cpu: bool) -> None:
-    meta = load_detector().meta or {}
-    if cpu:
-        st.info(text.NOTICE_CPU, icon=":material/memory:")
+def show_outcome(outcome: dict[str, Any]) -> None:
+    """Design guide § 5 sections 4-6: the result block, the notes and the explanation. An error
+    takes the result's place, and then no scale, notes or tabs are shown (criterion 9)."""
+    with st.container(border=True):
+        st.header(text.RESULT_HEADING)
+        if "error" in outcome:
+            st.error(outcome["error"], icon=":material/error:")
+            if outcome.get("temp_left"):
+                st.warning(text.NOTICE_TEMP_LEFT, icon=":material/delete:")
+            return
+        analysis: AnalysisResult = outcome["analysis"]
+        p: float = outcome["p"]
+        meta = load_detector().meta or {}
+        show_result(analysis, p, meta)
+    show_notes(analysis, meta, outcome["cpu"], bool(outcome.get("temp_left")))
+    show_why(analysis, meta)
+
+
+def show_result(analysis: AnalysisResult, p: float, meta: Mapping[str, Any]) -> None:
+    """Headline, lean and the "estimate, not a verdict" line in text ink (no success/error
+    colours), the probability scale, then the download (criterion 4)."""
     st.subheader(result.headline(p))
     st.markdown(f"**{result.LEAN_TEXT[result.lean(p)]}**")
-    st.caption(text.UNDER_LEAN)
-    st.markdown(result.frames_line(analysis))
-    notes = result.caveats(analysis, meta)
-    st.info(f"{notes.training}\n\n{notes.largest_face}", icon=":material/info:")
-    if notes.short_video:
-        st.info(notes.short_video, icon=":material/timer:")
-    if notes.dropped:
-        st.warning(notes.dropped, icon=":material/warning:")
-
-    st.subheader(text.EXPLANATION_HEADING)
-    st.altair_chart(
-        support.histogram_chart(analysis.below_hist, analysis.hist_counts),
-        alt="Histogram of pairwise face similarity for this video",
-    )
-    st.caption(text.HISTOGRAM_CAPTION)
-    if analysis.below_hist:
-        st.caption(text.HISTOGRAM_BELOW_NOTE.format(n=f"{analysis.below_hist:,}"))
-    values = analysis.values
-    if values is None:
-        return
-    reference = support.load_reference(support.DEFAULT_TABLE, meta)
-    if reference is None:
-        st.caption(text.REFERENCE_HIDDEN)
-    else:
-        st.altair_chart(
-            support.feature_chart(values, reference),
-            width="content",
-            alt="This video's 9 measurements next to the training videos",
-        )
-        st.caption(text.FEATURE_CHART_CAPTION)
-    st.dataframe(
-        support.feature_table(values, reference),
-        hide_index=True,
-        alt="This video's 9 measurements and the training medians",
-    )
+    st.markdown(text.UNDER_LEAN)
+    st.altair_chart(charts.probability_scale(p), width="stretch", alt=charts.scale_alt(p))
     payload = result.download_payload(analysis, p, meta, support.app_version())
     st.download_button(
         text.DOWNLOAD_BUTTON,
@@ -176,6 +162,80 @@ def show_result(analysis: AnalysisResult, p: float, cpu: bool) -> None:
     )
 
 
+def show_notes(
+    analysis: AnalysisResult, meta: Mapping[str, Any], cpu: bool, temp_left: bool
+) -> None:
+    """Frames line first, then the notes that need attention, then the always-shown notes as
+    plain text (criterion 5)."""
+    st.header(text.NOTES_HEADING)
+    st.markdown(result.frames_line(analysis))
+    notes = result.caveats(analysis, meta)
+    if notes.short_video:
+        st.warning(notes.short_video, icon=":material/timer:")
+    if notes.dropped:
+        st.warning(notes.dropped, icon=":material/warning:")
+    if temp_left:
+        st.warning(text.NOTICE_TEMP_LEFT, icon=":material/delete:")
+    st.markdown(notes.training)
+    st.markdown(notes.largest_face)
+    if cpu:
+        st.markdown(text.NOTICE_CPU)
+
+
+def show_why(analysis: AnalysisResult, meta: Mapping[str, Any]) -> None:
+    """The charts and the table behind tabs, histogram first (criterion 6)."""
+    st.header(text.WHY_HEADING)
+    similarity, measurements, table = st.tabs(
+        [text.TAB_SIMILARITY, text.TAB_MEASUREMENTS, text.TAB_TABLE]
+    )
+    with similarity:
+        st.altair_chart(
+            support.histogram_chart(analysis.below_hist, analysis.hist_counts),
+            alt="Histogram of pairwise face similarity for this video",
+        )
+        st.caption(text.HISTOGRAM_CAPTION)
+        if analysis.below_hist:
+            st.caption(text.HISTOGRAM_BELOW_NOTE.format(n=f"{analysis.below_hist:,}"))
+        with st.expander(text.HISTOGRAM_TABLE_EXPANDER):
+            st.dataframe(
+                support.histogram_table(analysis.below_hist, analysis.hist_counts),
+                hide_index=True,
+                alt="Histogram of pairwise face similarity for this video, as a table",
+            )
+    values = analysis.values
+    if values is None:
+        return
+    reference = support.load_reference(support.DEFAULT_TABLE, meta)
+    with measurements:
+        if reference is None:
+            st.caption(text.REFERENCE_HIDDEN)
+        else:
+            st.altair_chart(
+                support.feature_chart(values, reference),
+                width="content",
+                alt="This video's 9 measurements next to the training videos",
+            )
+            st.caption(text.FEATURE_CHART_CAPTION)
+    with table:
+        st.dataframe(
+            support.feature_table(values, reference),
+            hide_index=True,
+            alt="This video's 9 measurements and the training medians",
+        )
+
+
+def show_about() -> None:
+    """Design guide § 5 section 7: collapsed, numbers from the model meta (criterion 8). Not
+    shown while the detector model is missing (the analysis then explains how to set it up)."""
+    try:
+        meta = load_detector().meta
+    except NotReadyError:
+        return
+    if meta:
+        with st.expander(text.ABOUT_TITLE):
+            st.markdown(result.about_text(meta))
+
+
 def upload_and_analyse() -> None:
     """The uploader and the Analyse button.
 
@@ -184,18 +244,25 @@ def upload_and_analyse() -> None:
     functions and widget metadata), so a global copy would outlive the analysis. It is also
     closed in ``finally``, which frees its buffer in every run (plan 004 QA finding 1).
     """
-    upload = st.file_uploader(
-        text.UPLOADER_LABEL,
-        type=list(support.VIDEO_TYPES),
-        max_upload_size=support.MAX_UPLOAD_MB,
-        key=f"video_{state.upload_round}",
-    )
+    with st.container(border=True):  # design guide § 5 section 2
+        st.header(text.UPLOAD_HEADING)
+        st.caption(text.PRIVACY)  # privacy before selection (§ 6)
+        upload = st.file_uploader(
+            text.UPLOADER_LABEL,
+            type=list(support.VIDEO_TYPES),
+            max_upload_size=support.MAX_UPLOAD_MB,
+            key=f"video_{state.upload_round}",
+        )
+        button = st.empty()
     try:
         if upload is not None:
             state.pop("outcome", None)  # a new video replaces the previous result
-        st.caption(text.PRIVACY)
-        if not st.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
+        if not button.button(text.BUTTON, type="primary", disabled=upload is None, key="analyse"):
             return
+        # The same button, disabled while the analysis runs, so it cannot start twice
+        # (criterion 3); the next run shows the normal one again.
+        button.button(text.BUTTON, type="primary", disabled=True, key="analyse_running")
+        st.caption(text.RUNNING_CAPTION)
         ctx = get_script_run_ctx()
         try:
             if ctx is None or upload is None:  # not reachable under `streamlit run`
@@ -213,22 +280,21 @@ def upload_and_analyse() -> None:
     st.rerun()
 
 
-st.set_page_config(page_title=text.PAGE_TITLE, page_icon=":material/face:")
+st.set_page_config(page_title=text.PAGE_TITLE, page_icon=":material/face:", layout="centered")
 state = st.session_state
 state.setdefault("upload_round", 0)
 remove_stale_temp()
 
+# Design guide § 5 reading order: header, upload step, progress (while running), result, notes,
+# why, about.
 st.title(text.PAGE_TITLE)
 st.markdown(text.INTRO)
-
+st.caption(text.METHOD_CREDIT)
 
 upload_and_analyse()
 
 outcome = state.get("outcome")
 if outcome is not None:
-    if outcome.get("temp_left"):
-        st.warning(text.NOTICE_TEMP_LEFT, icon=":material/delete:")
-    if "error" in outcome:
-        st.error(outcome["error"], icon=":material/error:")
-    else:
-        show_result(outcome["analysis"], outcome["p"], outcome["cpu"])
+    show_outcome(outcome)
+
+show_about()

@@ -94,11 +94,22 @@ class Caveats:
     dropped: str | None
 
 
+def training_numbers(meta: Mapping[str, Any]) -> tuple[int, int]:
+    """(training videos, grouped-CV accuracy as a whole percent) from the model's meta file
+    (feature-spec §5); shared by the training caveat and the About text (plan 005 criterion 8)."""
+    n_train = sum(int(n) for n in meta["n_train"].values())
+    return n_train, whole_percent(float(meta["cv_summary"]["accuracy"]["mean"]))
+
+
+def about_text(meta: Mapping[str, Any]) -> str:
+    n_train, cv_accuracy = training_numbers(meta)
+    return app_text.ABOUT_TEXT.format(n_train=n_train, cv_accuracy=cv_accuracy)
+
+
 def caveats(analysis: AnalysisResult, meta: Mapping[str, Any]) -> Caveats:
     """Caveat texts for one result; every number comes from the analysis, the model's meta file
     (feature-spec §5) or ``PAPER_TABLE1``."""
-    n_train = sum(int(n) for n in meta["n_train"].values())
-    cv_accuracy = whole_percent(float(meta["cv_summary"]["accuracy"]["mean"]))
+    n_train, cv_accuracy = training_numbers(meta)
     short = None
     if analysis.kept < SHORT_VIDEO_FRAMES:
         frames = [n for n, _, _ in PAPER_TABLE1]

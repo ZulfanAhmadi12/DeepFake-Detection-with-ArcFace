@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Ready for implementation |
+| **Status** | Review (implementer, 2026-12-01; branch `claude/plan-005-ui-ux-design-guide-dfcc24`, base develop `4dfb614`) |
 | **References** | requirements R14, R9–R11; ADR-002; contract `docs/engineering/design-system.md` (all sections); plan 004 § Copy and § Charts (unchanged unless listed below) |
 | **Prerequisites** | plan 004 at QA passed **and merged into develop** (this plan restyles its `app.py`, config and charts) |
-| **Implementation commits** | (implementer) |
+| **Implementation commits** | `4dfb614..HEAD` of `claude/plan-005-ui-ux-design-guide-dfcc24` (one commit: feat(005)) |
 | **Review** | (link to `docs/reviews/005-ui-ux-design-guide-r1.md`) |
-| **E2E slot** | (implementer) |
+| **E2E slot** | not held yet (QA after review) |
 
 ## Summary
 
@@ -86,10 +86,10 @@ Written with `design:ux-copy` in the planner session; added to `app_text.py`.
 
 ## Tasks
 
-- [ ] T1 theme config + shared chart config + tests
-- [ ] T2 probability scale + tests
-- [ ] T3 `app.py` layout, tabs, notes, about, disabled button + AppTest
-- [ ] T4 README update and "Study later"
+- [x] T1 theme config + shared chart config + tests (`.streamlit/config.toml`, `app_charts.py`: tokens, `chart_theme()`; `tests/test_app_charts.py`)
+- [x] T2 probability scale + tests (`app_charts.probability_scale()`, `scale_zones()`, `scale_marker()`, `scale_alt()`)
+- [x] T3 `app.py` layout, tabs, notes, about, disabled button + AppTest (`tests/test_app.py`, plan 005 section)
+- [x] T4 README update and "Study later"
 - [ ] T5 QA in the browser pane
 
 ## QA scenarios
@@ -116,6 +116,7 @@ Test videos: only FF++ C23 files from `data/ff-c23/`.
 
 | # | Question (implementer) | Answer (planner with the user) |
 |---|---|---|
+| 1 | Criterion 1 / design guide § 4: Streamlit 1.67 has one radius option for widgets and containers (`theme.baseRadius`, plus `buttonRadius`); there is no separate container radius, so the 12 px container radius cannot be set without CSS. Chosen: `baseRadius = "8px"` for everything (containers too), no CSS. Other keys used: `borderColor`, `linkColor` + `linkUnderline`, `codeTextColor`/`codeBackgroundColor`, `dataframe*`, `headingFontSizes`, and the semantic `blue*`/`yellow*`/`red*`/`green*` text and background colours (st.info → § 2 info, st.warning → warning, st.error → error, st.success → success). Not blocking; answer only if 12 px containers are required. | |
 
 ## QA results
 
