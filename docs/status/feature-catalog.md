@@ -7,5 +7,5 @@
 | Grouped 5-fold CV, final model, learning curve, feature study | R6–R8 | [003](../plans/003-grouped-cv-training-and-results.md) | Done (QA passed 2026-12-01; merged) |
 | Streamlit detector app | R9–R12 | [004](../plans/004-streamlit-detector-app.md) | Done (QA passed 2026-12-01; merged) |
 | UI/UX per design guide | R14, R9–R11 | [005](../plans/005-ui-ux-design-guide.md) | Done (QA passed 2026-12-01; merged) |
-| Install guide, macOS support, pretrained detector download | R15, R16 | [006](../plans/006-install-guide-macos-and-model-download.md) | QA (2026-12-01): Q1-Q11 passed; Q12, Q13 wait for the user |
+| Install guide, macOS support, pretrained detector download | R15, R16 | [006](../plans/006-install-guide-macos-and-model-download.md) | QA (2026-12-01): Q1-Q11, Q13 passed (release `detector-v1` published); Q12 waits for the user |
 | Presentation notebook for a classmate | R17 | [007](../plans/007-presentation-notebook.md) | Planned (Ready for implementation 2026-12-01; after plan 006 merge) |

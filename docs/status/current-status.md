@@ -21,5 +21,4 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 ## Needs manual verification
 
 - Plan 006 Q12 🔑: the user reads README "Install and run" (Windows and macOS) on the branch and confirms it is clear enough for a classmate.
-- Plan 006 Q13 🔑: the user publishes the `detector-v1` GitHub Release with the files from `detector package`; then `detector fetch` against the real URL in a fresh folder and the app runs.
 - Plan 006: install and run on a real Mac with Apple silicon (macOS 15+): README "Install and run" macOS steps, `brew install libomp`, `uv sync`, `weights fetch`, `detector fetch`, one analysis on the CPU. Verified here only by lock resolution for macOS arm64 (wheels only, MACOSX_DEPLOYMENT_TARGET=15.0); no Mac available.

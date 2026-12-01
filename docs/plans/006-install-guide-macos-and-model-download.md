@@ -66,7 +66,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 - [x] T1 platform-conditional dependencies + lock + tests
 - [x] T2 `detector.py` fetch/verify/package + tests
 - [x] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
-- [ ] T4 QA: fresh-clone install on Windows; macOS resolution check (Q1-Q11 passed; Q12, Q13 need the user)
+- [ ] T4 QA: fresh-clone install on Windows; macOS resolution check (Q1-Q11, Q13 passed; Q12 needs the user)
 
 ## QA scenarios
 
@@ -112,7 +112,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 | Q10 | Passed | Clone and worktree: `git ls-files models data dist` empty; `git check-ignore` matches `dist/`, `models/`, `data/`; clone `git status` clean. |
 | Q11 | Passed | Browser log during Q2: only localhost:8504 and the QA upload server; the app process had only loopback connections mid-analysis; in code only `download.py` opens URLs (used by `weights fetch` / `detector fetch`); app logs hold no video name or path. |
 | Q12 🔑 | Needs manual verification | The user reads the README "Install and run" Windows and macOS steps on the branch and confirms they are clear enough for a classmate. |
-| Q13 🔑 | Needs manual verification | Needs the user to publish the `detector-v1` release with the packaged files; then `detector fetch` against the real GitHub URL in a fresh folder, and the app runs. |
+| Q13 🔑 | Passed | The user published release `detector-v1` (user: "done", relayed by the lead 2026-12-01; target `3083c24`). In a new fresh clone, `detector fetch` with the default URL followed GitHub's real redirect through the host allow-list (review r1 #1) and verified all three files (SHA-256 equal §6.1, no temp files); the app from that clone gave 23 %, 296 of 310 frames, training comparison shown. |
 | Extra (Open question 1) | Passed | With `models/detector` moved aside and a fresh server, analysing shows the new text: `detector fetch` first, `train` as the alternative, both as code. Restored afterwards. |
 
 QA findings:
