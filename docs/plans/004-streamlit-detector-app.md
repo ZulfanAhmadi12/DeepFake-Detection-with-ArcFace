@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (2026-12-01: all scenarios passed; waiting for the reviewer re-check of QA finding 1 before QA passed). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `66b1be8` |
+| **Status** | QA passed (2026-12-01). Implementer Claude Opus 5.5, branch `claude/plan-004-streamlit-detector-app`, base develop `27789e1` |
 | **References** | requirements R9, R10, R11, R12, R13; contract `docs/engineering/feature-spec.md` §§1–3, 5; ADR-001; Non-negotiable rules 1–5 (`.claude/workflow.md`) |
 | **Prerequisites** | plan 003 at QA passed and merged into develop (done 2026-12-01); `models/detector/detector_v1.json` + `.meta.json` and `data/features/features_v1.csv` exist in the main checkout (rebuilt 2026-12-01, model byte-identical to plan 003 QA) |
-| **Implementation commits** | Implementation `66b1be8..5da5b07` (feat(004)); review r1 fixes `56c7417` (fix(004), reviewed as `5ed86d8` before rebase); QA fixes: the `fix(004): QA` commit, parent `56c7417` |
-| **Review** | [r1](../reviews/004-streamlit-detector-app-r1.md): Fix first; all 6 findings fixed |
-| **E2E slot** | Held by plan 004 QA since 2026-12-01 |
+| **Implementation commits** | `27789e1..` this branch's `docs(004): QA passed` commit: implementation `5261fe1` (feat(004)); review r1 fixes `0224dc8`; QA fixes `b63ea40` (reviewed in r3 as `3c4f56b` before rebase); QA pause `6f1f21e`; QA passed (r3 #9 test, bookkeeping) in the last commit |
+| **Review** | [r1](../reviews/004-streamlit-detector-app-r1.md) Fix first (all fixed); [r2](../reviews/004-streamlit-detector-app-r2.md) Go to QA; [r3](../reviews/004-streamlit-detector-app-r3.md) Go to QA (QA finding 1 verified) |
+| **E2E slot** | Released by plan 004 QA (2026-12-01) |
 
 ## Summary
 
@@ -121,7 +121,7 @@ None. The app reads feature-spec §§3, 5, 7 as written.
 - [x] T2 `result.py` + `app_text.py` + tests
 - [x] T3 `app.py` + `.streamlit/config.toml` + charts + AppTest smoke test
 - [x] T4 README "Using the app" and "Study later"
-- [ ] T5 QA in the browser pane with dataset videos
+- [x] T5 QA in the browser pane with dataset videos
 
 ## QA scenarios
 
@@ -155,8 +155,8 @@ Test videos: only FF++ C23 files from `data/ff-c23/` (config § Test data); neve
 
 ## QA results
 
-**Commit tested:** `40b3d4d` (= `56c7417` after rebasing onto develop `66b1be8`, docs-only) plus the QA fixes, committed as `fix(004): QA` (parent `56c7417`); Q1, Q3, Q10, Q11 and the feature chart re-checked on the final code.
-**Automated gates:** lint ✔ · type-check ✔ (`mypy src`; also `src app.py`) · test ✔ (232 passed, 1 deselected) · build n.a.
+**Commit tested:** `3c4f56b` (= `b63ea40` after rebasing onto develop `27789e1`, docs-only; Q1, Q3, Q10, Q11 and the feature chart re-checked on it); the final commit only extends one test (review r3 #9) and the docs.
+**Automated gates:** lint ✔ · type-check ✔ (`mypy src`; also `src app.py`) · test ✔ (233 passed, 1 deselected, on the final commit) · build n.a.
 
 Uploads in the built-in browser pane: it has no file picker, so a QA-only file server on `127.0.0.1:8600` (read-only, CORS for `localhost:8501`, stopped after QA) served `data/ff-c23/` and synthetic test files, and in-page JavaScript put each file into the uploader's `<input type=file>`; the upload then went through Streamlit's own frontend and `PUT /_stcore/upload_file`. Models and feature table: byte-identical copies of the main checkout's in this worktree (gitignored).
 
@@ -183,7 +183,7 @@ QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
-| 1 | Implementation bug (tier A) | Q11 | Server memory grew by about the upload size per analysis: old runs' `UploadedFile` copies stayed reachable through the script's module globals, kept alive by `st.cache_resource` functions and the uploader `on_change` callback's widget metadata. | Fixed in `fix(004): QA`: uploader and Analyse button in `upload_and_analyse()`, the upload is a local closed in `finally`, no `on_change` callback; regression test `test_no_copy_of_the_upload_survives_analyses` (fails on `56c7417`). | Yes (tier A) |
+| 1 | Implementation bug (tier A) | Q11 | Server memory grew by about the upload size per analysis: old runs' `UploadedFile` copies stayed reachable through the script's module globals, kept alive by `st.cache_resource` functions and the uploader `on_change` callback's widget metadata. | Fixed in `fix(004): QA`: uploader and Analyse button in `upload_and_analyse()`, the upload is a local closed in `finally`, no `on_change` callback; regression test `test_no_copy_of_the_upload_survives_analyses` (fails on `56c7417`), extended to unreadable uploads for review r3 #9. | Yes (tier A): r3 Go to QA |
 | 2 | Implementation bug (UI, Low) | Q1 | Feature-chart legend showed "this video" as a faint dot, not the black diamond of the caption. | Fixed in `fix(004): QA`: colour and shape share one legend with opaque symbols; test checks the merged legend. | No |
 | 3 | Low, carried | UI check | At 375 px width the 3×3 feature chart (fixed 180 px panels) is wider than the screen and clipped on the right. The plan targets a local desktop app. | Carried; candidate for a later polish plan. | — |
 | 4 | Low, carried (review r2 #7) | — | An `OSError` while copying the upload to the temp folder shows Streamlit's generic error instead of a § Copy text. | Carried as decided by the lead. | — |

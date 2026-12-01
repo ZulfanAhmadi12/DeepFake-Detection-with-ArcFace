@@ -277,11 +277,15 @@ def open_copies(size: int) -> int:
     )
 
 
-def test_no_copy_of_the_upload_survives_analyses(make_video: MakeVideo) -> None:
+@pytest.mark.parametrize("kind", ["video", "unreadable"])
+def test_no_copy_of_the_upload_survives_analyses(make_video: MakeVideo, kind: str) -> None:
     """QA finding 1 (plan 004 QA, Q11): each analysed video stayed in memory through old script
-    globals kept alive by the uploader callback. After three analyses only the test harness's
-    own staged copy may remain open."""
-    data = video_bytes(make_video, 130)
+    globals kept alive by the uploader callback. After three analyses, successful or failed
+    (review r3 #9), only the test harness's own staged copy may remain open."""
+    if kind == "video":
+        data, name = video_bytes(make_video, 130), "clip{}.avi"
+    else:
+        data, name = b"not a video\n" * 5000, "junk{}.mp4"
     with (
         patch("deepfake_detector.app_support.load_detector", return_value=detector()),
         patch("deepfake_detector.app_support.predict", return_value=0.8),
@@ -290,7 +294,9 @@ def test_no_copy_of_the_upload_survives_analyses(make_video: MakeVideo) -> None:
     ):
         at = AppTest.from_file(str(APP), default_timeout=TIMEOUT).run()
         for i in range(3):
-            at.file_uploader[0].upload(f"clip{i}.avi", data).run()
+            at.file_uploader[0].upload(name.format(i), data).run()
             at.button(key="analyse").click().run()
             assert not at.exception
+            if kind == "unreadable":
+                assert [e.value for e in at.error] == [app_text.ERROR_UNREADABLE]
     assert open_copies(len(data)) <= 1

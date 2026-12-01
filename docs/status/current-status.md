@@ -11,11 +11,11 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 
 ## Next actions
 
-- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) is in QA on branch `claude/plan-004-streamlit-detector-app` (not merged): Q1–Q14 passed (Q14 user-confirmed); waiting for a reviewer re-check of QA finding 1 (upload copies kept in memory, fixed) before QA passed.
+- Main checkout has the rebuilt feature table, figures, report and model (`data/features/`, `reports/`, `models/detector/`, gitignored; model byte-identical to plan 003 QA). Plan 004 (Streamlit app, R9–R12) passed QA on branch `claude/plan-004-streamlit-detector-app`; the user merges it into develop. Carried Lows for a later plan: mobile chart width, review r2 #7 (copy-to-temp `OSError` text) and #8 (stale-folder cleanup with two servers). Next: plan 005 (UI/UX per design guide) after the merge.
 
 ## E2E slot
 
-- Held by: plan 004 QA (since 2026-12-01)
+- Held by: none (released by plan 004 QA, 2026-12-01)
 - Queue: none
 
 ## Needs manual verification

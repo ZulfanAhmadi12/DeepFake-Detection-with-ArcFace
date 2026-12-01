@@ -45,8 +45,8 @@ compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full 
 
 - Done: face embeddings (plan 001), similarity features and figures (plan 002), grouped CV,
   final model and results report (plan 003).
-- In review: a local Streamlit app that analyses an uploaded video and shows a probability with
-  caveats (plan 004); see "Using the app".
+- Done: a local Streamlit app that analyses an uploaded video and shows a probability with
+  caveats (plan 004, QA passed); see "Using the app".
 
 ## Data, models and licences
 
