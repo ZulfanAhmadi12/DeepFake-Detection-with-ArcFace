@@ -20,4 +20,4 @@ Project set up on 2026-11-29. No code yet. Goal: a local Streamlit deepfake dete
 
 ## Needs manual verification
 
-- None.
+- Plan 003 Q12: the user reads `reports/results/report.md`, F4 (`reports/figures/f4_learning_curve.png`) and F5 (`reports/figures/f5_feature_importance.png`) in the plan 003 worktree and confirms they are usable for the coursework report.

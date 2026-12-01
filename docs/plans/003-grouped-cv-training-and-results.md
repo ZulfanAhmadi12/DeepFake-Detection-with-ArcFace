@@ -99,14 +99,26 @@ Cross-validation tests every video exactly once on a model that never saw it. Gr
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** `c3f560e` (implementation `1414d57` + review r1 fixes), rebased on develop `67b92cd`; real feature table rebuilt by `featurize` from the main checkout's caches (300 rows: 296 `ok`, 4 `not_enough_frames`; SHA-256 equal to the meta's `feature_table_sha256`). QA ran in the implementer worktree on CPU; outputs in its gitignored `reports/`, `models/`; checks scripted, evidence in the session log.
+**Automated gates:** lint ✔ · type-check ✔ · test ✔ (153 passed, 1 slow deselected) · build n.a.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Passed | `train` finished in about 95 s, printed CV accuracy 77.7 ± 3.6, F1 78.1 ± 4.9, ROC AUC 85.2 ± 2.3 and wrote report.md, all CSVs, F4, F5, `detector_v1.json` + `.meta.json` (19 trees). |
+| Q2 | Passed | `folds.csv`: 296 rows = the 296 `ok` videos, each once; no identity ID in two folds (0 of all IDs); `oof_predictions.csv` 296 unique rows. |
+| Q3 | Passed | All 32 table rows built from the CSVs (CV summary, per fold, confusion, learning curve, importance, dataset, excluded) found verbatim in report.md; paper Table 1 rows and Limitations present. |
+| Q4 | Passed | Second run into a scratch folder: all result files, figure CSVs and PNGs and `detector_v1.json` byte-identical; meta differs only in `trained_at`. |
+| Q5 | Passed | `load_model` (running code's values) + `predict_booster` on 3 rows = in-memory final model's probabilities exactly (0.2349, 0.4307, 0.8197). |
+| Q6 | Passed | F4 flattens after 60 %; last step 80 → 100 % is -0.35 points, report reads "flat"; the 100 % point equals the CV table mean and std (review r1 finding 1). |
+| Q7 | Passed | `feature_subsets.csv` has 511 rows, 511 distinct sets, sorted by accuracy; top 10 and bottom 10 rows appear verbatim in report.md. |
+| Q8 | Passed | Copy with `spec_version` 0: exit 1, "feature table has spec_version [0], this code needs 1; run featurize again"; no output folder created. |
+| Q9 | Passed | Meta copy with `feature_names[3]` renamed: `load_model` refuses with "model feature_names differ from feature-spec §3 (names or order); retrain the model". |
+| Q10 | Passed | `git status --short` clean; `git ls-files` has nothing under `data/`, `models/`, `reports/`; those outputs are git-ignored. |
+| Q11 | Passed | Outputs hold dataset video IDs, labels, folds and aggregates only; no file paths in results, figure CSVs or model files; console output and error messages name no paths; the new modules import no network library. |
+| Q12 🔑 | Needs manual verification | The user reads `reports/results/report.md`, F4 and F5 and confirms they are usable for the coursework report. |
 
 QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
+| – | – | – | None | – | – |
