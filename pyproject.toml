@@ -8,7 +8,10 @@ dependencies = [
     "insightface>=2.1,<2.2",
     "matplotlib>=3.9",
     "numpy>=2.4.6",
-    "onnxruntime-gpu[cuda,cudnn]>=1.32.0,<1.33",
+    # GPU build (CUDA 13 / cuDNN 9 from NVIDIA's pip wheels) on Windows and Linux; macOS has no
+    # onnxruntime-gpu wheel, so it gets the CPU build of the same series (plan 006, R15).
+    "onnxruntime>=1.32.0,<1.33; sys_platform == 'darwin'",
+    "onnxruntime-gpu[cuda,cudnn]>=1.32.0,<1.33; sys_platform != 'darwin'",
     "opencv-python-headless>=5.1.0.95",
     "scikit-learn>=1.9.1",
     "scipy>=1.14",
@@ -69,12 +72,17 @@ addopts = "-m 'not slow'"
 markers = ["slow: needs the face model or a GPU; run with -m slow"]
 
 [tool.uv]
-# The target machine is Windows x64; resolve NVIDIA wheels to versions published for it.
-required-environments = ["sys_platform == 'win32' and platform_machine == 'AMD64'"]
+# Windows x64 (the GPU machine; resolve NVIDIA wheels to versions published for it) and macOS on
+# Apple silicon (CPU only, plan 006). Intel Macs are not supported: see README "Install and run".
+required-environments = [
+    "sys_platform == 'win32' and platform_machine == 'AMD64'",
+    "sys_platform == 'darwin' and platform_machine == 'arm64'",
+]
 # insightface depends on the CPU-only `onnxruntime` and the GUI `opencv-python`. Both install the
 # same import names as `onnxruntime-gpu` and `opencv-python-headless` and would shadow them, so
-# they are excluded here (the marker is never true).
+# they are excluded here. CPU `onnxruntime` is allowed on macOS only, where `onnxruntime-gpu` is
+# not installed (plan 006); `opencv-python` is excluded everywhere (the marker is never true).
 override-dependencies = [
-    "onnxruntime; sys_platform == 'never'",
+    "onnxruntime>=1.32.0,<1.33; sys_platform == 'darwin'",
     "opencv-python; sys_platform == 'never'",
 ]

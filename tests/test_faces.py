@@ -43,6 +43,9 @@ def test_unit_rejects_zero_vector() -> None:
         (["CUDAExecutionProvider", "CPUExecutionProvider"], True, [faces.CUDA, faces.CPU]),
         (["CUDAExecutionProvider", "CPUExecutionProvider"], False, [faces.CPU]),
         (["CPUExecutionProvider"], True, [faces.CPU]),
+        # macOS CPU onnxruntime (plan 006): CoreML is offered but never chosen, and since CUDA
+        # is not requested, preload_cuda_dlls() is skipped.
+        (["CoreMLExecutionProvider", "CPUExecutionProvider"], True, [faces.CPU]),
     ],
 )
 def test_choose_providers(available: list[str], prefer_gpu: bool, expected: list[str]) -> None:

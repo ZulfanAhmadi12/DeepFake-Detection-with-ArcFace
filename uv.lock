@@ -2,16 +2,18 @@ version = 1
 revision = 5
 requires-python = "==3.11.*"
 resolution-markers = [
-    "sys_platform != 'win32'",
     "sys_platform == 'win32'",
+    "sys_platform == 'emscripten'",
+    "sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 required-markers = [
     "platform_machine == 'AMD64' and sys_platform == 'win32'",
+    "platform_machine == 'arm64' and sys_platform == 'darwin'",
 ]
 
 [manifest]
 overrides = [
-    { name = "onnxruntime", marker = "sys_platform == 'never'" },
+    { name = "onnxruntime", marker = "sys_platform == 'darwin'", specifier = ">=1.32.0,<1.33" },
     { name = "opencv-python", marker = "sys_platform == 'never'" },
 ]
 
@@ -218,7 +220,8 @@ dependencies = [
     { name = "insightface" },
     { name = "matplotlib" },
     { name = "numpy" },
-    { name = "onnxruntime-gpu", extra = ["cuda", "cudnn"] },
+    { name = "onnxruntime", marker = "sys_platform == 'darwin'" },
+    { name = "onnxruntime-gpu", extra = ["cuda", "cudnn"], marker = "sys_platform != 'darwin'" },
     { name = "opencv-python-headless" },
     { name = "scikit-learn" },
     { name = "scipy" },
@@ -238,7 +241,8 @@ requires-dist = [
     { name = "insightface", specifier = ">=2.1,<2.2" },
     { name = "matplotlib", specifier = ">=3.9" },
     { name = "numpy", specifier = ">=2.4.6" },
-    { name = "onnxruntime-gpu", extras = ["cuda", "cudnn"], specifier = ">=1.32.0,<1.33" },
+    { name = "onnxruntime", marker = "sys_platform == 'darwin'", specifier = ">=1.32.0,<1.33" },
+    { name = "onnxruntime-gpu", extras = ["cuda", "cudnn"], marker = "sys_platform != 'darwin'", specifier = ">=1.32.0,<1.33" },
     { name = "opencv-python-headless", specifier = ">=5.1.0.95" },
     { name = "scikit-learn", specifier = ">=1.9.1" },
     { name = "scipy", specifier = ">=1.14" },
@@ -326,7 +330,7 @@ source = { registry = "https://pypi.org/simple" }
 dependencies = [
     { name = "numpy" },
     { name = "onnx" },
-    { name = "onnxruntime", marker = "sys_platform == 'never'" },
+    { name = "onnxruntime", marker = "sys_platform == 'darwin'" },
     { name = "opencv-python", marker = "sys_platform == 'never'" },
     { name = "requests" },
     { name = "scikit-image" },
@@ -626,7 +630,8 @@ name = "nvidia-cublas"
 version = "13.10.1.6"
 source = { registry = "https://pypi.org/simple" }
 resolution-markers = [
-    "sys_platform != 'win32'",
+    "sys_platform == 'emscripten'",
+    "sys_platform != 'emscripten' and sys_platform != 'win32'",
 ]
 dependencies = [
     { name = "nvidia-cuda-nvrtc" },
@@ -754,6 +759,9 @@ dependencies = [
     { name = "numpy" },
     { name = "packaging" },
     { name = "protobuf" },
+]
+wheels = [
+    { url = "https://files.pythonhosted.org/packages/b7/5d/50be370b540a6cb9ea173503f5418e8315dfe5757400ad7720542d348b94/onnxruntime-1.32.0-cp311-cp311-macosx_14_0_arm64.whl", hash = "sha256:366b9e53d07812cc5c92822cecf7563b76a8a0f32ba3bb8dd232a206ac3bcb6c", size = 22506162, upload-time = "2026-11-13T11:05:56.87Z" },
 ]
 
 [[package]]

@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Ready for implementation |
+| **Status** | Implementation |
 | **References** | requirements R15, R16, R12; contract `docs/engineering/feature-spec.md` §§5, 6, 6.1; ADR-001 Amendment 1 (GPU stack); Non-negotiable rules 1, 2 |
 | **Prerequisites** | plan 005 merged (develop `3083c24` or later) |
-| **Implementation commits** | (implementer) |
+| **Implementation commits** | Implementer: Claude Code (Opus) on `claude/plan-006-install-guide-macos-and-model-download`, base develop `f3f781b` |
 | **Review** | (link to `docs/reviews/006-install-guide-macos-and-model-download-r1.md`) |
 | **E2E slot** | (implementer) |
 
@@ -63,7 +63,7 @@ User decisions 2026-12-01: add macOS support through a plan; distribute the trai
 
 ## Tasks
 
-- [ ] T1 platform-conditional dependencies + lock + tests
+- [x] T1 platform-conditional dependencies + lock + tests
 - [ ] T2 `detector.py` fetch/verify/package + tests
 - [ ] T3 README install guide (Windows, macOS), retrain pointer, licences, study later
 - [ ] T4 QA: fresh-clone install on Windows; macOS resolution check
