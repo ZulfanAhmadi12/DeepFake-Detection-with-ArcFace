@@ -205,6 +205,18 @@ def test_model_errors(make_video: MakeVideo, status: str, message: str) -> None:
     assert [e.value for e in at.error] == [message]
 
 
+@pytest.mark.parametrize(
+    ("message", "download"),
+    [
+        (app_text.ERROR_MODEL_MISSING, "deepfake_detector.detector fetch`"),
+        (app_text.ERROR_MODEL_REFUSED, "deepfake_detector.detector fetch --force`"),
+    ],
+)
+def test_model_errors_name_the_download_before_training(message: str, download: str) -> None:
+    # Plan 006 open question 1: a new user without the dataset is sent to the release first.
+    assert message.index(download) < message.index("deepfake_detector.train`")
+
+
 def test_weights_missing(make_video: MakeVideo) -> None:
     def broken(models_dir: Path, prefer_gpu: bool = True) -> None:
         raise weights.WeightsError("missing")

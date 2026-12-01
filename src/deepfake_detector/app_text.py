@@ -80,8 +80,9 @@ ERROR_DEGENERATE = (
     "example, a still image saved as a video). Try a real video recording."
 )
 ERROR_MODEL_MISSING = (
-    "The detector model isn't set up yet. Run `uv run python -m deepfake_detector.train`, then "
-    "reload this page."
+    "The detector model isn't set up yet. Run `uv run python -m deepfake_detector.detector "
+    "fetch`, then reload this page. To train your own model from the dataset instead, run "
+    "`uv run python -m deepfake_detector.train`."
 )
 ERROR_WEIGHTS_MISSING = (
     "The face model isn't downloaded yet. Run `uv run python -m deepfake_detector.weights "
@@ -89,7 +90,8 @@ ERROR_WEIGHTS_MISSING = (
 )
 ERROR_MODEL_REFUSED = (
     "The saved detector doesn't match this version of the app. Run `uv run python -m "
-    "deepfake_detector.train` again, then reload this page."
+    "deepfake_detector.detector fetch --force` to get the matching model, or retrain with "
+    "`uv run python -m deepfake_detector.train`, then reload this page."
 )
 NOTICE_CPU = "No GPU found, so the analysis runs on the processor and will take longer."
 REFERENCE_HIDDEN = (
