@@ -18,7 +18,7 @@ A frame is **kept** when all hold, otherwise **dropped** with the first failing 
 |---|---|---|
 | 1 | `no_face` | no face detected |
 | 2 | `low_score` | detection score of the chosen face < `MIN_DET_SCORE` = 0.6 |
-| 3 | `pose` | \|pitch\| > 25° or \|yaw\| > 20° or \|roll\| > 20° (InsightFace `face.pose` = [pitch, yaw, roll], degrees) |
+| 3 | `pose` | \|pitch\| > 25° or \|yaw\| > 20° or \|roll\| > 20° (InsightFace `face.pose` = [pitch, yaw, roll], degrees, from the pack's 3D 68-landmark model `1k3d68.onnx`, ADR-001) |
 
 - The chosen face is the one with the **largest bounding-box area**.
 - The detector runs at `det_size = (640, 640)` with InsightFace's own candidate threshold 0.5: a face scoring below 0.5 is never returned, so such a frame counts as `no_face`; `low_score` therefore covers scores in [0.5, 0.6) (plan 001 P3).

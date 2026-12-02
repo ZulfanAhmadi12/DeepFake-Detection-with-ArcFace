@@ -233,8 +233,9 @@ video ─► frames ─► face per frame ─► ArcFace embedding ─► simila
 ```
 
 1. **Frames:** every frame is decoded with OpenCV.
-2. **Faces:** InsightFace `buffalo_l` detects the largest face; frames with no face, a weak
-   detection, or a head turned too far (|pitch| > 25°, |yaw| > 20°, |roll| > 20°) are dropped.
+2. **Faces:** InsightFace `buffalo_l` detects the largest face, and its 3D 68-landmark model
+   (`1k3d68.onnx`) gives the head pose; frames with no face, a weak detection, or a head turned
+   too far (|pitch| > 25°, |yaw| > 20°, |roll| > 20°) are dropped.
 3. **Embeddings:** ArcFace turns each kept face into a 512-number identity vector.
 4. **Similarity:** the cosine similarity of every pair of kept frames, N(N−1)/2 values.
 5. **Features:** 9 statistics describe the distribution of those similarities.
@@ -251,9 +252,11 @@ cross-validation so that no person appears in both training and test data:
 | F1 | 78.1 ± 4.9 % | 89.3 % |
 | ROC AUC | 85.2 ± 2.3 % | — |
 
-The learning curve is flat beyond about 140 training videos, so more videos of the same kind
-would likely not close the gap. It more likely comes from the different generator, the C23
-compression and the short clips (the paper reaches 96.2 % at 4000 frames). Full report:
+The learning curve is flat beyond about 140 training videos, so more videos of the same kind may
+not help much. We did not test separately why we are below the paper: the dataset, generator,
+amount of data, clip length, compression and face tools all differ (the paper reaches 96.2 % at
+4000 frames). Every step explained: [How the detector works](docs/guides/how-the-detector-works.md).
+Full report:
 `python -m deepfake_detector.train` writes `reports/results/report.md`.
 
 ## Status

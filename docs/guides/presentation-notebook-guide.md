@@ -97,7 +97,7 @@ The **Settings** cell has two switches:
 
 **Shows:** a table of videos per class (296 used: 147 real and 149 deepfake; 4 excluded) and why videos were excluded (fewer than 50 usable frames). Then a histogram of usable frames per video.
 **How to read the chart:** each bar counts videos. The median video keeps **448 usable frames** (the median over all 300 videos, including the 4 excluded ones). The chart's right-hand line marks 2,000 frames, from where the paper reports its highest accuracies (94.7–96.2 %).
-**Say:** "The data is balanced, exclusions follow a fixed rule, and our clips are short. Fewer frames means fewer pairs to compare, so we expect lower accuracy than the paper."
+**Say:** "The data is balanced, and exclusions follow a fixed rule. Our median of 448 usable frames is close to the paper's 500-frame setting (89.5 %), so length alone probably does not explain our lower accuracy; the data and generator differ too."
 
 ### A2. The 9 features (step ⑤)
 
@@ -210,7 +210,7 @@ The **Settings** cell has two switches:
 | Minutes | Section | Main point |
 |---|---|---|
 | 0–2 | Title, 7 steps | The identity-wobble idea; ArcFace measures, XGBoost decides. |
-| 2–3 | Setup, A1 | Verified files; short clips. |
+| 2–3 | Setup, A1 | Verified files; balanced data, clips near the paper's 500-frame setting. |
 | 3–5 | A2 | No single feature separates; the shape of the pile matters. |
 | 5–7 | A3 | Grouping by person prevents leakage. |
 | 7–9 | A4, A5 | 77.7 % accuracy, reproduced live, identical model. |
@@ -286,6 +286,7 @@ Part A is exact on any computer with the locked library versions. Part B can dif
 
 ## 8. Where to look next
 
+- [How the detector works](how-the-detector-works.md): every step from ① to ⑦ explained in full, with worked examples.
 - `README.md`: install guide, app, and the "Study later" list of functions.
 - `reports/results/report.md` (produced by training; not in git): every number in Part A with its source files.
 - `docs/plans/`: what each part of the project was meant to do, and its test scenarios.
