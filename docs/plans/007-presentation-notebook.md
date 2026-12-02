@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (paused 2026-12-02: Q12, app comparison, laptop timing and macOS need the user; QA finding 1 re-reviewed in r2) |
+| **Status** | In progress (amendment 2026-12-02, P1: criterion 12 and Q13 not implemented yet; QA Q1-Q12 of criteria 1-11 done, see QA results) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
 | **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits |
@@ -130,6 +130,7 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 ## QA results
 
 **Commit tested:** `af60bab` (fresh clone of the branch in a scratch folder; release files from `detector fetch` of the published `detector-v1`; face model copied from the main checkout and checked with `weights verify`). Q1-Q3 and Q7 ran on `503b184`/`4cc8da5` first and were re-run headless on `af60bab`.
+**Rebase:** onto develop `6f8a799` (review r2, amendment P1) after QA; code unchanged. Hashes in this plan and the reviews are from before the rebase: `503b184` = `54fe7bb`, `4cc8da5` = `5276404`, `af60bab` = `e39e670`.
 **Automated gates:** lint ✔ · type-check ✔ · test ✔ (345 passed, 1 deselected) · build n.a.
 **dataviz validator** (implementation, 2026-12-02): real/deepfake `#2a78d6,#eb6834` all PASS; violet PASS.
 
@@ -146,9 +147,10 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 | Q9 | Passed | `nbconvert` started in `notebooks/`: project folder found, 0 errors, Part A 7 s. |
 | Q10 | Passed | Committed `.ipynb`: no outputs, execution counts or absolute paths (tests). JupyterLab autosave wrote outputs into the clone's tracked notebook; its checkpoint is ignored (`.gitignore:37`); `git restore` cleaned it. Nothing under `reports/`, `models/`, `data/` tracked. |
 | Q11 | Passed after fix | Part B outputs held the PC's hostname (onnxruntime GPU-fallback print) and the `.venv` path with the user name (insightface FutureWarning) (QA finding 1). After `4cc8da5`: GPU and CPU runs hold no path, user name, hostname or warning; only `image/png` (6 charts), text and Markdown outputs; kernel console stderr holds no video path. |
-| Q12 🔑 | Needs manual verification | User (and ideally the classmate) walks through the notebook as if presenting. |
+| Q12 🔑 | Passed (user, 2026-12-02) | User ran the notebook in JupyterLab as a presenter (14 code cells executed; no cell source changed) and confirmed it is fine to present; the presenter will learn the content part by part. |
 | Setup time (criterion 2) | Passed here; laptop Needs manual verification | 3.4-3.9 s warm, 7.7-8.2 s on a cold start (limit 10 s). |
-| macOS (criterion 8) | Needs manual verification | No Mac available. |
+| macOS (criterion 8) | Needs manual verification | No Mac available; includes reading Part B's output for native log lines (finding 4). |
+| App upload comparison (Q5) | Needs manual verification | Upload `Deepfakes/006_002.mp4` in the app; expected 50 % (Uncertain) on the GPU. Not done by the user in this QA. |
 
 QA findings:
 
