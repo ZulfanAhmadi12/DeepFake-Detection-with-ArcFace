@@ -23,5 +23,5 @@ Project set up on 2026-11-29. Plans 001–003 done and merged (embeddings, featu
 - Plan 007 Q12: the user (ideally with the classmate) walks through `notebooks/deepfake_detection_walkthrough.ipynb` as if presenting and confirms a classmate can present it.
 - Plan 007 Q5: upload FF++ `Deepfakes/006_002.mp4` in the app; expected 50 % (Uncertain), as in the notebook's Part B on the GPU.
 - Plan 007 criterion 2 / Q6: time the Setup cell (limit 10 s) and Part A on a laptop CPU.
-- Plan 007 criterion 8: run the notebook on a Mac with Apple silicon (together with the plan 006 Mac check below).
+- Plan 007 criterion 8: run the notebook on a Mac with Apple silicon (together with the plan 006 Mac check below), including Part B on one video; read Part B's output for native log lines with a path or hostname (review 007-r2 Low #1, carried).
 - Plan 006: install and run on a real Mac with Apple silicon (macOS 15+): README "Install and run" macOS steps, `brew install libomp`, `uv sync`, `weights fetch`, `detector fetch`, one analysis on the CPU. Verified here only by lock resolution for macOS arm64 (wheels only, MACOSX_DEPLOYMENT_TARGET=15.0); no Mac available.

@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (paused 2026-12-02: Q12, laptop timing, app comparison and macOS need the user; QA finding 1 needs re-review) |
+| **Status** | QA (paused 2026-12-02: Q12, app comparison, laptop timing and macOS need the user; QA finding 1 re-reviewed in r2) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
 | **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits |
-| **Review** | [r1](../reviews/007-presentation-notebook-r1.md): Go to QA; Medium #1 and Low #2 fixed before QA (user decision "Fix both, then QA") |
+| **Review** | [r1](../reviews/007-presentation-notebook-r1.md): Go to QA; Medium #1 and Low #2 fixed in `503b184`. [r2](../reviews/007-presentation-notebook-r2.md) (`503b184..af60bab`): Go to QA; QA fix `4cc8da5` verified; Low r2 #1 carried (native fd-level logs reach the notebook on macOS/Linux) |
 | **E2E slot** | Held by plan 007 QA since 2026-12-02 |
 
 ## Summary
@@ -154,6 +154,7 @@ QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
-| 1 | Implementation bug (privacy, rule 5 / criterion 7) | Q11 | Part B output showed the computer's hostname (onnxruntime CUDA-fallback print) and the absolute `.venv` path incl. the user name (insightface FutureWarning) on every real-face run | Fixed in `4cc8da5`: model load with stdout captured and warnings ignored, analysis with warnings ignored; regression test `test_part_b_output_holds_no_library_messages` (failed before) | Yes: touches Part B logging (tier A) |
+| 1 | Implementation bug (privacy, rule 5 / criterion 7) | Q11 | Part B output showed the computer's hostname (onnxruntime CUDA-fallback print) and the absolute `.venv` path incl. the user name (insightface FutureWarning) on every real-face run | Fixed in `4cc8da5`: model load with stdout captured and warnings ignored, analysis with warnings ignored; regression test `test_part_b_output_holds_no_library_messages` (failed before) | Yes: done in r2, Go to QA; r2 Low #1 carried |
 | 2 | Implementation bug (criterion 1) | Q3 | Restart instruction said "Setup, then the part"; Settings defines `RUN_SUBSET_STUDY` and `VIDEO_PATH`, so A6 or Part B would raise NameError; some terms unexplained | Fixed in `af60bab` (Markdown only) | No |
 | 3 | Outside this plan's scope (pipeline, for the planner) | Q6 | Same video: 43 % on CPU vs 50 % on GPU; ArcFace CPU/GPU float differences move the 9 features by at most 0.13 % relative, enough to cross tree splits for a borderline video. Affects the app and every Mac (CPU only) | Not fixed here; for a backlog item (e.g. a caveat or a documented tolerance) | Follows the new plan |
+| 4 | Carried review r2 Low #1 (macOS/Linux only) | criterion 8 | On macOS and Linux ipykernel forwards native stdout/stderr (onnxruntime C++ logger, OpenCV/FFmpeg) into the cell output; the Python-level silencing in `4cc8da5` does not cover it. No native message with a path or hostname is known; on Windows these lines go to the kernel console (verified) | Carried; read Part B's output during the macOS manual check | Follows r2 |
