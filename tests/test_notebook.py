@@ -227,6 +227,58 @@ def test_part_b_with_a_missing_video_gives_a_message_and_continues(tmp_path: Pat
     assert "Part C" in "\n".join(c.source for c in nb.cells)
 
 
+# --- committed results copy (criterion 12, amendment P1) -------------------------------------
+
+RESULTS = ROOT / "notebooks" / "deepfake_detection_walkthrough_results.ipynb"
+
+
+def _between(nb: nbformat.NotebookNode, first: str, last: str) -> list[nbformat.NotebookNode]:
+    ids = [c.id for c in nb.cells]
+    return [c for c in nb.cells[ids.index(first) : ids.index(last)] if c.cell_type == "code"]
+
+
+def test_results_copy_has_the_clean_notebooks_code_and_every_cell_ran() -> None:
+    """Regenerate with `uv run python notebooks/build_results.py` after changing the notebook."""
+    results = nbformat.read(RESULTS, as_version=4)
+    nbformat.validate(results)
+    clean = nbformat.read(NOTEBOOK, as_version=4)
+    assert [c.source for c in _code(results)] == [c.source for c in _code(clean)]
+    for cell in _code(results):
+        assert cell.execution_count is not None, cell.id
+        for out in cell.outputs:
+            assert out.output_type != "error", cell.id
+            assert out.get("name") != "stderr", cell.id
+        assert "execution" not in cell.metadata, cell.id  # no execution timestamps
+
+
+def test_results_copy_shows_part_a_results_and_part_b_only_skipped() -> None:
+    results = nbformat.read(RESULTS, as_version=4)
+    a4 = next(c for c in results.cells if c.id == "a4")
+    assert "reproduced live" in _text(nbformat.v4.new_notebook(cells=[a4]))
+    subsets = next(c for c in results.cells if c.id == "a6-subsets")
+    assert "511 of 511 combinations" in _text(nbformat.v4.new_notebook(cells=[subsets]))
+    part_b = _between(results, "part-b", "part-c")
+    for cell in part_b:
+        for out in cell.outputs:
+            assert out.output_type == "stream" and out.name == "stdout", cell.id
+    text = "".join(o.text for c in part_b for o in c.outputs)
+    assert "Part B skipped" in text
+    assert "Nothing to show" in text
+
+
+def test_results_copy_holds_nothing_about_the_machine() -> None:
+    import getpass
+    import socket
+
+    raw = RESULTS.read_text(encoding="utf-8")
+    assert RESULTS.stat().st_size < 3_000_000
+    assert not ABSOLUTE_PATH.search(raw)
+    outputs = _text(nbformat.read(RESULTS, as_version=4))
+    for value in (getpass.getuser(), socket.gethostname(), str(Path.home())):
+        if len(value) >= 3:
+            assert value.lower() not in outputs.lower()
+
+
 def test_setup_cell_stops_with_the_fetch_command_when_files_are_missing(tmp_path: Path) -> None:
     (tmp_path / "src" / "deepfake_detector").mkdir(parents=True)
     (tmp_path / "pyproject.toml").write_text('[project]\nname = "deepfake-detector"\n', "utf-8")

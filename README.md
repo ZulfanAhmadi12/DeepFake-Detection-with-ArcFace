@@ -448,8 +448,27 @@ checks that it gets exactly the published numbers (plan 007).
 - **No face images.** The notebook never shows or saves a frame or a face, and never prints the
   video's path: frames are biometric data and the FaceForensics++ licence forbids sharing them.
   Please don't add a cell that displays frames.
-- **A copy with results.** The notebook in git has no outputs. To keep an executed copy (in
-  `reports/notebooks/`, gitignored):
+- **Results on GitHub.** [`notebooks/deepfake_detection_walkthrough_results.ipynb`](https://github.com/ZulfanAhmadi12/DeepFake-Detection-with-ArcFace/blob/main/notebooks/deepfake_detection_walkthrough_results.ipynb)
+  shows Part A already run (feature-combination study included, Part B skipped), so anyone
+  can read the results without installing anything ([nbviewer](https://nbviewer.org/github/ZulfanAhmadi12/DeepFake-Detection-with-ArcFace/blob/main/notebooks/deepfake_detection_walkthrough_results.ipynb) if GitHub cannot
+  display it). It is generated, not edited by hand: after changing the notebook, rebuild it
+  (about 1-3 minutes, on the processor, needs `detector fetch`); the tests fail while it is
+  out of date. Windows (PowerShell):
+
+  ```powershell
+  uv run python notebooks/build_results.py
+  ```
+
+  macOS (Terminal):
+
+  ```sh
+  uv run python notebooks/build_results.py
+  ```
+
+  It stops without writing if a cell fails or an output would show a path, user name or
+  computer name.
+- **A copy with your own results.** The notebook in git has no outputs. To keep an executed
+  copy (in `reports/notebooks/`, gitignored):
 
   ```sh
   uv run jupyter nbconvert --to notebook --execute notebooks/deepfake_detection_walkthrough.ipynb --output-dir reports/notebooks
