@@ -4,10 +4,10 @@
 
 | Field | Value |
 |---|---|
-| **Status** | In progress (amendment 2026-12-02, P1: criterion 12 and Q13 not implemented yet; QA Q1-Q12 of criteria 1-11 done, see QA results) |
+| **Status** | Review (amendment P1, criterion 12 implemented in `f168c35`; needs review r3 of `66c2353..f168c35`, then QA Q13. QA Q1-Q12 of criteria 1-11 done, see QA results) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
-| **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits |
+| **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits; after the rebase onto `6f8a799`: `f168c35` feat(007) criterion 12 (amendment P1) |
 | **Review** | [r1](../reviews/007-presentation-notebook-r1.md): Go to QA; Medium #1 and Low #2 fixed in `503b184`. [r2](../reviews/007-presentation-notebook-r2.md) (`503b184..af60bab`): Go to QA; QA fix `4cc8da5` verified; Low r2 #1 carried (native fd-level logs reach the notebook on macOS/Linux) |
 | **E2E slot** | Held by plan 007 QA since 2026-12-02 |
 
@@ -101,6 +101,28 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
   - dataviz validator (light mode): real/deepfake pair `#2a78d6,#eb6834` all checks PASS (CVD
     ΔE 24.7, normal 33.6); violet `#6250d6` PASS.
   - Not done: the coursework report link in Part C (not provided); macOS run (no Mac).
+- [x] T6 (amendment P1) criterion 12: results copy on GitHub
+  - `notebooks/build_results.py` (a script next to the notebook, not in `src/`: it imports
+    nbclient, which is dev-only). It inserts `RUN_SUBSET_STUDY = True` / `VIDEO_PATH = ""` after
+    Settings for the run only and removes that cell afterwards, so the code cells equal the clean
+    notebook; sets `CUDA_VISIBLE_DEVICES=-1`; `record_timing=False` (no timestamps); renumbers the
+    code cells 1..14; puts a Markdown note first saying how the copy was made and that the
+    Settings cell shows the defaults. It refuses to write on a failed cell, any stderr output, an
+    absolute path, the user name, computer name, home or project folder in any output, a missing
+    "reproduced live", or 3 MB or more; messages name the cell, never the text.
+  - Generated on this PC: 521 kB, 76 s (Part A with the study 71 s); 0 stderr outputs; Part B
+    holds only "Part B skipped …" and "Nothing to show …"; numbers equal Q2 (77.7 ± 3.6, matrix
+    110/37/29/120) and the 511-subset table.
+  - Tests (`tests/test_notebook.py`, red before the file existed): code sources equal, every cell
+    ran, no error/stderr, no `execution` metadata; A4 "reproduced live", study ran (511 of 511),
+    Part B stdout skip text only; under 3 MB, no absolute path, no user/computer name or home
+    folder. Changing one code cell of the clean notebook makes the sync test fail (checked).
+  - Links: the clean notebook's intro and the README (`main` URL, nbviewer fallback; build
+    command for PowerShell and macOS). They work once the branch reaches `main` on GitHub.
+  - Note for review: Setup prints "a GPU (CUDA) is offered" in the copy, because
+    `onnxruntime.get_available_providers()` lists CUDA from the installed package even with
+    `CUDA_VISIBLE_DEVICES=-1`; Part A runs on the CPU either way. No value about the machine.
+  - Gates at `f168c35`: ruff, format, mypy pass; pytest 348 passed, 1 deselected.
 - [ ] T5 QA in JupyterLab (browser pane) on Windows; CPU run timing
 
 ## QA scenarios

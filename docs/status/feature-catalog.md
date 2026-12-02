@@ -8,4 +8,4 @@
 | Streamlit detector app | R9–R12 | [004](../plans/004-streamlit-detector-app.md) | Done (QA passed 2026-12-01; merged) |
 | UI/UX per design guide | R14, R9–R11 | [005](../plans/005-ui-ux-design-guide.md) | Done (QA passed 2026-12-01; merged) |
 | Install guide, macOS support, pretrained detector download | R15, R16 | [006](../plans/006-install-guide-macos-and-model-download.md) | Done (QA passed 2026-12-01; release `detector-v1` published; merge pending) |
-| Presentation notebook for a classmate | R17 | [007](../plans/007-presentation-notebook.md) | In progress: amendment criterion 12 (results copy on GitHub); criteria 1-11 passed QA 2026-12-02 (branch `claude/plan-007-presentation-notebook`) |
+| Presentation notebook for a classmate | R17 | [007](../plans/007-presentation-notebook.md) | Review r3 (amendment criterion 12, results copy on GitHub); criteria 1-11 passed QA 2026-12-02 (branch `claude/plan-007-presentation-notebook`) |
