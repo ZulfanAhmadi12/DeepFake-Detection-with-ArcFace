@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Ready for implementation |
+| **Status** | Implementation (implementer session 2026-12-02, branch `claude/plan-007-presentation-notebook` from develop ec47142) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
 | **Implementation commits** | (implementer) |
