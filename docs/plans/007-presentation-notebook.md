@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (2026-12-02: all scenarios incl. Q13 passed; Q5 app upload, GitHub/nbviewer rendering after the push, laptop timing and macOS: Needs manual verification) |
+| **Status** | QA passed (2026-12-02; GitHub/nbviewer rendering after the push, laptop timing and macOS: Needs manual verification) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
 | **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits; after the rebase onto `6f8a799`: `f168c35` feat(007) criterion 12 (amendment P1) |
@@ -166,7 +166,7 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 | Q2 | Passed | Live CV 77.7 ± 3.6 / 77.2 ± 5.4 / 80.5 ± 12.1 / 78.1 ± 4.9 / 85.2 ± 2.3 and confusion matrix 110/37/29/120 equal `reports/results/report.md`; both "reproduced live" assertions, largest difference 0.0. |
 | Q3 | Passed after fix | ux-copy pass: re-run instruction named only Setup (QA finding 2), terms explained, privacy line scoped; fixed in `af60bab`. |
 | Q4 | Passed | `RUN_SUBSET_STUDY = True`: all 511 subsets equal plan 003 `feature_subsets.csv` (rank, features, accuracy); Part A then took 103 s. |
-| Q5 | Passed (notebook); app UI comparison Needs manual verification | FF++ `Deepfakes/006_002` on GPU: 50 % (Uncertain), `original/006`: 23 % (Leans real); recomputed features equal the feature-table rows exactly, so the probability equals the released model's on that video, i.e. what the app computes. Comparing with the app page needs an upload (user step). |
+| Q5 | Passed | FF++ `Deepfakes/006_002` on GPU: 50 % (Uncertain), `original/006`: 23 % (Leans real); recomputed features equal the feature-table rows exactly, so the probability equals the released model's on that video, i.e. what the app computes. App page (user upload, GPU, 2026-12-02): "50 % estimated chance that this is a deepfake", Uncertain, 310 of 310 frames usable, short-video note; equal to the notebook. |
 | Q6 | Passed | `CUDA_VISIBLE_DEVICES=-1`: CPU notice in Part B, Part A 5-7 s, Part B 71 s total run. Desktop CPU, not a laptop (laptop timing is a user step). Same video gives 43 % on CPU vs 50 % on GPU (QA finding 3). |
 | Q7 | Passed | `models/detector/` renamed: Setup stops with `SetupError: The detector files are not ready. models\detector\detector_v1.json missing; … Run: uv run python -m deepfake_detector.detector fetch`; nothing after Setup ran. |
 | Q8 | Passed | Missing file: "No video file was found at VIDEO_PATH …"; damaged file with the real face model: the app's "We couldn't read this video …"; no path printed, notebook continues, 0 errors. |
@@ -177,7 +177,7 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 | Q13 | Passed (local render); GitHub and nbviewer rendering Needs manual verification | Copy rebuilt with `build_results.py` after the r3 fixes (522 kB, CPU). Sync tests pass (code and Markdown); a Markdown or code edit to the clean notebook makes them fail (checked). Outputs: 15 stdout, 9 HTML tables, 4 PNG, 3 Markdown; no stderr, error, timestamps or cell `execution` metadata; user name, hostname, home, COMPUTERNAME, project folder, drive paths, `site-packages`/`.venv`, warnings, localhost: none. Part B: only the two skip messages. Numbers equal Q2 (77.7 ± 3.6 … 85.2 ± 2.3, matrix 110/37/29/120), \"reproduced live\", 511 of 511. `nbconvert --to html` opened in the browser pane: results note on top, all 4 charts load. GitHub/nbviewer can only be checked after the user pushes to `main`. |
 | Setup time (criterion 2) | Passed here; laptop Needs manual verification | 3.4-3.9 s warm, 7.7-8.2 s on a cold start (limit 10 s). |
 | macOS (criterion 8) | Needs manual verification | No Mac available; includes reading Part B's output for native log lines (finding 4). |
-| App upload comparison (Q5) | Needs manual verification | Upload `Deepfakes/006_002.mp4` in the app; expected 50 % (Uncertain) on the GPU. Not done by the user in this QA. |
+| App upload comparison (Q5) | Passed (user, 2026-12-02) | App showed 50 % (Uncertain), 310 of 310 frames, 0 dropped; same as the notebook's Part B on the GPU. |
 
 QA findings:
 
