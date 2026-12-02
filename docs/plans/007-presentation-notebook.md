@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Implementation (implementer session 2026-12-02, branch `claude/plan-007-presentation-notebook` from develop ec47142) |
+| **Status** | Review (implementer session 2026-12-02, branch `claude/plan-007-presentation-notebook` from develop ec47142) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
-| **Implementation commits** | (implementer) |
+| **Implementation commits** | `ec47142..HEAD` of `claude/plan-007-presentation-notebook`: 4750aa7 (T1-T3 notebook, dev dependency, tests), then the README and status commit (T4) |
 | **Review** | (link to `docs/reviews/007-presentation-notebook-r1.md`) |
-| **E2E slot** | (implementer) |
+| **E2E slot** | Not held yet (taken in QA) |
 
 ## Summary
 
@@ -81,10 +81,26 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 
 ## Tasks
 
-- [ ] T1 dev dependency + notebook Parts A and C
-- [ ] T2 Part B (optional live demo) without images
-- [ ] T3 tests (clean file, headless execution)
-- [ ] T4 README section and study-later line
+- [x] T1 dev dependency + notebook Parts A and C
+- [x] T2 Part B (optional live demo) without images
+- [x] T3 tests (clean file, headless execution)
+- [x] T4 README section and study-later line
+- Implementation notes (2026-12-02, Windows PC, for QA):
+  - Real release files (`detector verify` OK): live CV equals the meta's `cv_summary` and the
+    retrained final model equals the released one, largest difference 0.0; accuracy
+    77.7 ± 3.6 %. Part A took 6-7 s; the Setup cell 7.7-8.2 s (criterion 2 limit 10 s: time
+    it on a laptop in QA).
+  - `RUN_SUBSET_STUDY = True`: all 511 subsets equal plan 003's `feature_subsets.csv` (rank,
+    features, accuracy); the study adds about 2¼ minutes here, more than the plan's "about a
+    minute", so the notebook and README say "about 2-5 minutes".
+  - Part B with the real face model: a synthetic no-face video gives the app's "Not enough
+    usable frames" text, a damaged file the "couldn't read" text; the path is never printed.
+    A real talking-head video is QA Q5.
+  - The headless tests take about 20 s each, under the plan's 30 s threshold, so they are not
+    marked `slow` and run in the default `uv run pytest` (343 passed).
+  - dataviz validator (light mode): real/deepfake pair `#2a78d6,#eb6834` all checks PASS (CVD
+    ΔE 24.7, normal 33.6); violet `#6250d6` PASS.
+  - Not done: the coursework report link in Part C (not provided); macOS run (no Mac).
 - [ ] T5 QA in JupyterLab (browser pane) on Windows; CPU run timing
 
 ## QA scenarios

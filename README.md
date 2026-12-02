@@ -408,6 +408,56 @@ was trained on, the training comparison is hidden.
   `.streamlit/config.toml` keeps the server on localhost, turns usage statistics off and hides
   error details from the page.
 
+## Presentation notebook
+
+`notebooks/deepfake_detection_walkthrough.ipynb` is a guided tour for presenting the project,
+for example by a classmate to a professor, on their own Windows PC or Mac. It needs no dataset:
+it starts from the published feature table, retrains and evaluates the detector live, and
+checks that it gets exactly the published numbers (plan 007).
+
+1. Follow [Install and run](#install-and-run) up to and including the
+   `detector fetch` step. `uv sync` also installs JupyterLab (a development package of this
+   project). `weights fetch` is only needed for the optional live demo (Part B).
+2. Start JupyterLab from the project folder. Windows (PowerShell):
+
+   ```powershell
+   uv run jupyter lab
+   ```
+
+   macOS (Terminal):
+
+   ```sh
+   uv run jupyter lab
+   ```
+
+   It opens in your browser. Open `notebooks/deepfake_detection_walkthrough.ipynb` and choose
+   **Run → Run All Cells**.
+3. **Run time:** Part A prints its own time; it took 7 s on the development PC and is usually
+   under a minute. The notebook finds the project folder itself, so it also works when
+   JupyterLab was started in `notebooks/`.
+
+- **Setup cell.** Checks the model and feature table against their SHA-256 values
+  (feature-spec §6.1) and stops with the fix command if they are missing or different.
+- **Feature-combination study.** Set `RUN_SUBSET_STUDY = True` in the Settings cell to also
+  test all 511 feature combinations (paper Table 3); it adds about 2-5 minutes (2¼ minutes on
+  the development PC).
+- **Part B, live demo.** Set `VIDEO_PATH` in the Settings cell to one video you are allowed to
+  use (your own recording, or a FaceForensics++ file if you have the dataset), for example
+  `"samples/my_talk.mp4"`. It shows the frame counts, the similarity histogram, the 9 features
+  next to the training videos and the estimate with the app's wording and notes.
+- **No face images.** The notebook never shows or saves a frame or a face, and never prints the
+  video's path: frames are biometric data and the FaceForensics++ licence forbids sharing them.
+  Please don't add a cell that displays frames.
+- **A copy with results.** The notebook in git has no outputs. To keep an executed copy (in
+  `reports/notebooks/`, gitignored):
+
+  ```sh
+  uv run jupyter nbconvert --to notebook --execute notebooks/deepfake_detection_walkthrough.ipynb --output-dir reports/notebooks
+  ```
+
+  If you save the notebook in JupyterLab after running it, choose **Edit → Clear Outputs of All
+  Cells** before committing.
+
 ## Development
 
 ```sh
@@ -438,6 +488,9 @@ Key functions the user studies later (R13, changed 2026-11-30); the implementer 
 - `fetch_asset()` in `src/deepfake_detector/detector.py`: download one release file to a
   temporary name, check its size and SHA-256 against the pinned values (feature-spec §6.1), and
   only then move it into place, so a wrong or half-downloaded file is never used (plan 006).
+- `notebooks/deepfake_detection_walkthrough.ipynb`: the guided tour of the code. It calls the
+  functions above in pipeline order (data, features, identity groups, cross-validation, final
+  model, one live video), so it is a good map of where each step lives (plan 007).
 - `chart_theme()` in `src/deepfake_detector/app_charts.py`: the one Altair style every app chart
   goes through (font, grey axes and labels, light grid, no border), so the charts follow the
   design guide's tokens in one place (plan 005).
