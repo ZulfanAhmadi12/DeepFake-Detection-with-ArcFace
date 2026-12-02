@@ -4,11 +4,11 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review (implementer session 2026-12-02, branch `claude/plan-007-presentation-notebook` from develop ec47142) |
+| **Status** | QA (review r1 Go to QA; r1 #1 and #2 fixed 2026-12-02; QA not started) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
-| **Implementation commits** | `ec47142..HEAD` of `claude/plan-007-presentation-notebook`: 4750aa7 (T1-T3 notebook, dev dependency, tests), then the README and status commit (T4) |
-| **Review** | (link to `docs/reviews/007-presentation-notebook-r1.md`) |
+| **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), then `fix(007): review r1` |
+| **Review** | [r1](../reviews/007-presentation-notebook-r1.md): Go to QA; Medium #1 and Low #2 fixed before QA (user decision "Fix both, then QA") |
 | **E2E slot** | Not held yet (taken in QA) |
 
 ## Summary

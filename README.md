@@ -455,8 +455,10 @@ checks that it gets exactly the published numbers (plan 007).
   uv run jupyter nbconvert --to notebook --execute notebooks/deepfake_detection_walkthrough.ipynb --output-dir reports/notebooks
   ```
 
-  If you save the notebook in JupyterLab after running it, choose **Edit → Clear Outputs of All
-  Cells** before committing.
+  JupyterLab saves the notebook automatically, with its results. Before committing, choose
+  **Edit → Clear Outputs of All Cells** and save, or run
+  `git restore notebooks/deepfake_detection_walkthrough.ipynb`. Its `.ipynb_checkpoints/`
+  copies are gitignored.
 
 ## Development
 

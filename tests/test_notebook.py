@@ -97,8 +97,18 @@ def _fake_project(root: Path) -> list[detector.Asset]:
     return assets
 
 
-def _run(root: Path, assets: list[detector.Asset] | None, extra: str = "") -> nbformat.NotebookNode:
+def _run(
+    root: Path,
+    assets: list[detector.Asset] | None,
+    extra: str = "",
+    only: list[str] | None = None,
+) -> nbformat.NotebookNode:
+    """Execute the notebook in a fresh kernel. ``only`` keeps just these entries, in this order:
+    a committed cell's id, or code to run as a new cell (as after a kernel restart)."""
     nb = nbformat.read(NOTEBOOK, as_version=4)
+    if only is not None:
+        by_id = {c.id: c for c in nb.cells}
+        nb.cells = [by_id.get(e) or nbformat.v4.new_code_cell(e) for e in only]
     lines = ["import deepfake_detector.detector as _d", "from pathlib import Path"]
     if assets is not None:
         pinned = ", ".join(
@@ -145,6 +155,27 @@ def test_notebook_runs_end_to_end_on_synthetic_data(tmp_path: Path) -> None:
     images = [o for c in _code(nb) for o in c.outputs if "data" in o and "image/png" in o.data]
     assert len(images) >= 4  # frames per video, features, learning curve, importance
     assert str(tmp_path) not in text and tmp_path.as_posix() not in text  # no absolute paths
+
+
+SYNTHETIC_ANALYSIS = """
+import numpy as np
+ANALYSIS = analyze.AnalysisResult(
+    status="ok", values=np.linspace(0.1, 0.9, 9), total_frames=120, kept=100,
+    drops={"no_face": 10, "low_score": 5, "pose": 5}, fps=25.0, below_hist=3,
+    hist_counts=np.arange(len(style.SIM_EDGES) - 1, dtype=np.int64),
+)
+"""
+
+
+def test_each_part_runs_right_after_setup_in_a_fresh_kernel(tmp_path: Path) -> None:
+    """Kernel restarted mid-talk (plan edge case; review 007-r1 #1): Settings, Setup, then the
+    first cell of Part A, and Part B's result and chart cells, with nothing else run before."""
+    assets = _fake_project(tmp_path)
+    only = ["settings", "setup", "a1", SYNTHETIC_ANALYSIS, "b-result", "b-charts"]
+    nb = _run(tmp_path, assets, only=only)
+    images = [o for c in _code(nb) for o in c.outputs if "data" in o and "image/png" in o.data]
+    assert len(images) == 3  # A1 frames per video; Part B histogram and feature strips
+    assert "estimated chance that this is a deepfake" in _text(nb)
 
 
 def test_part_b_with_a_missing_video_gives_a_message_and_continues(tmp_path: Path) -> None:
