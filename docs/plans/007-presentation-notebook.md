@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review (amendment P1, criterion 12 implemented in `f168c35`; needs review r3 of `66c2353..f42ec37` (presenter's-guide links in `f42ec37`), then QA Q13. QA Q1-Q12 of criteria 1-11 done, see QA results) |
+| **Status** | QA (2026-12-02: all scenarios incl. Q13 passed; Q5 app upload, GitHub/nbviewer rendering after the push, laptop timing and macOS: Needs manual verification) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
 | **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits; after the rebase onto `6f8a799`: `f168c35` feat(007) criterion 12 (amendment P1) |
@@ -157,6 +157,7 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 **Commit tested:** `af60bab` (fresh clone of the branch in a scratch folder; release files from `detector fetch` of the published `detector-v1`; face model copied from the main checkout and checked with `weights verify`). Q1-Q3 and Q7 ran on `503b184`/`4cc8da5` first and were re-run headless on `af60bab`.
 **Rebase:** onto develop `6f8a799` (review r2, amendment P1) after QA; code unchanged. Hashes in this plan and the reviews are from before the rebase: `503b184` = `54fe7bb`, `4cc8da5` = `5276404`, `af60bab` = `e39e670`.
 **Automated gates:** lint ✔ · type-check ✔ · test ✔ (345 passed, 1 deselected) · build n.a.
+**Criterion 12 (Q13), commit tested:** `564a568` on develop `27a26e8` (after review r3); gates: lint ✔ · format ✔ · type-check ✔ · test ✔ (348 passed, 1 deselected).
 **dataviz validator** (implementation, 2026-12-02): real/deepfake `#2a78d6,#eb6834` all PASS; violet PASS.
 
 | ID | Result | Short evidence |
@@ -173,6 +174,7 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 | Q10 | Passed | Committed `.ipynb`: no outputs, execution counts or absolute paths (tests). JupyterLab autosave wrote outputs into the clone's tracked notebook; its checkpoint is ignored (`.gitignore:37`); `git restore` cleaned it. Nothing under `reports/`, `models/`, `data/` tracked. |
 | Q11 | Passed after fix | Part B outputs held the PC's hostname (onnxruntime GPU-fallback print) and the `.venv` path with the user name (insightface FutureWarning) (QA finding 1). After `4cc8da5`: GPU and CPU runs hold no path, user name, hostname or warning; only `image/png` (6 charts), text and Markdown outputs; kernel console stderr holds no video path. |
 | Q12 🔑 | Passed (user, 2026-12-02) | User ran the notebook in JupyterLab as a presenter (14 code cells executed; no cell source changed) and confirmed it is fine to present; the presenter will learn the content part by part. |
+| Q13 | Passed (local render); GitHub and nbviewer rendering Needs manual verification | Copy rebuilt with `build_results.py` after the r3 fixes (522 kB, CPU). Sync tests pass (code and Markdown); a Markdown or code edit to the clean notebook makes them fail (checked). Outputs: 15 stdout, 9 HTML tables, 4 PNG, 3 Markdown; no stderr, error, timestamps or cell `execution` metadata; user name, hostname, home, COMPUTERNAME, project folder, drive paths, `site-packages`/`.venv`, warnings, localhost: none. Part B: only the two skip messages. Numbers equal Q2 (77.7 ± 3.6 … 85.2 ± 2.3, matrix 110/37/29/120), \"reproduced live\", 511 of 511. `nbconvert --to html` opened in the browser pane: results note on top, all 4 charts load. GitHub/nbviewer can only be checked after the user pushes to `main`. |
 | Setup time (criterion 2) | Passed here; laptop Needs manual verification | 3.4-3.9 s warm, 7.7-8.2 s on a cold start (limit 10 s). |
 | macOS (criterion 8) | Needs manual verification | No Mac available; includes reading Part B's output for native log lines (finding 4). |
 | App upload comparison (Q5) | Needs manual verification | Upload `Deepfakes/006_002.mp4` in the app; expected 50 % (Uncertain) on the GPU. Not done by the user in this QA. |
@@ -185,3 +187,5 @@ QA findings:
 | 2 | Implementation bug (criterion 1) | Q3 | Restart instruction said "Setup, then the part"; Settings defines `RUN_SUBSET_STUDY` and `VIDEO_PATH`, so A6 or Part B would raise NameError; some terms unexplained | Fixed in `af60bab` (Markdown only) | No |
 | 3 | Outside this plan's scope (pipeline, for the planner) | Q6 | Same video: 43 % on CPU vs 50 % on GPU; ArcFace CPU/GPU float differences move the 9 features by at most 0.13 % relative, enough to cross tree splits for a borderline video. Affects the app and every Mac (CPU only) | Not fixed here; for a backlog item (e.g. a caveat or a documented tolerance) | Follows the new plan |
 | 4 | Carried review r2 Low #1 (macOS/Linux only) | criterion 8 | On macOS and Linux ipykernel forwards native stdout/stderr (onnxruntime C++ logger, OpenCV/FFmpeg) into the cell output; the Python-level silencing in `4cc8da5` does not cover it. No native message with a path or hostname is known; on Windows these lines go to the kernel console (verified) | Carried; read Part B's output during the macOS manual check | Follows r2 |
+| 5 | Review r3 Low #1 | Q13 | Setup's \"a GPU (CUDA) is offered\" line in the results copy describes the generating computer (onnxruntime lists providers from the installed package) | Fixed in `564a568`: the results note says so (r3 option c, one line; the clean notebook and presenter's guide unchanged) | No (Low, one line) |
+| 6 | Review r3 Low #2 | Q13 | The sync check compared only code cells; Markdown could go stale | Fixed in `564a568`: test and build compare every cell's id, type and source | No (Low, one line each) |
