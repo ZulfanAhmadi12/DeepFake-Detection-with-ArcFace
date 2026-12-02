@@ -16,7 +16,7 @@ import pytest
 from nbclient import NotebookClient
 from nbclient.exceptions import CellExecutionError
 
-from deepfake_detector import detector, training, weights
+from deepfake_detector import app_text, detector, training, weights
 
 from .conftest import write_feature_table
 
@@ -176,6 +176,46 @@ def test_each_part_runs_right_after_setup_in_a_fresh_kernel(tmp_path: Path) -> N
     images = [o for c in _code(nb) for o in c.outputs if "data" in o and "image/png" in o.data]
     assert len(images) == 3  # A1 frames per video; Part B histogram and feature strips
     assert "estimated chance that this is a deepfake" in _text(nb)
+
+
+LIBRARY_CHATTER = """
+import warnings
+from deepfake_detector import analyze as _analyze, faces as _faces
+
+
+class _NoisyFaceModel:  # stands in for onnxruntime's CUDA fallback print (hostname inside)
+    providers = {"recognition": _faces.CPU}
+
+    def __init__(self, models_dir):
+        print("EP Error CUDA failure 100 ; hostname=SECRET-HOST")
+
+    def analyse(self, frame):
+        raise AssertionError("not called")
+
+
+def _noisy_analyze(path, analyse, on_progress=None):  # insightface's FutureWarning (a path)
+    warnings.warn("C:/Users/someone/site-packages/insightface/face_align.py", FutureWarning)
+    return ANALYSIS
+
+
+_faces.FaceModel = _NoisyFaceModel
+_analyze.analyze_video = _noisy_analyze
+VIDEO_PATH = "video.mp4"
+"""
+
+
+def test_part_b_output_holds_no_library_messages(tmp_path: Path) -> None:
+    """QA 007 finding 1: library prints and warnings carried the hostname and the user's
+    install path into Part B's output (rule 5, criterion 7)."""
+    assets = _fake_project(tmp_path)
+    (tmp_path / "video.mp4").write_bytes(b"stand-in; analyze_video is replaced")
+    only = ["settings", "setup", SYNTHETIC_ANALYSIS, LIBRARY_CHATTER, "b-run", "b-result"]
+    nb = _run(tmp_path, assets, only=only)
+    outputs = _text(nb)
+    assert "estimated chance that this is a deepfake" in outputs  # Part B really ran
+    assert app_text.NOTICE_CPU in outputs
+    for leaked in ("SECRET-HOST", "EP Error", "someone", "FutureWarning"):
+        assert leaked not in outputs
 
 
 def test_part_b_with_a_missing_video_gives_a_message_and_continues(tmp_path: Path) -> None:
