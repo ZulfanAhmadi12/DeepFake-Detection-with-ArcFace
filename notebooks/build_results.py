@@ -35,8 +35,9 @@ NOTE = """\
 (`detector-v1`), on the processor, with the feature-combination study switched on
 (`RUN_SUBSET_STUDY = True`) and no video (`VIDEO_PATH = ""`, so Part B is skipped). Those two
 settings were set only for this run; the Settings cell below shows the notebook's defaults.
-It was generated with `uv run python notebooks/build_results.py`, not edited by hand. To run
-the notebook yourself, open `deepfake_detection_walkthrough.ipynb` (see the README)."""
+Setup's line about a GPU for Part B describes the computer that generated this copy. It was
+generated with `uv run python notebooks/build_results.py`, not edited by hand. To run the
+notebook yourself, open `deepfake_detection_walkthrough.ipynb` (see the README)."""
 
 
 class BuildError(RuntimeError):
@@ -51,6 +52,11 @@ def _output_text(nb: nbformat.NotebookNode) -> str:
             parts.extend(v for k, v in out.get("data", {}).items() if k.startswith("text/"))
             parts.extend(out.get("traceback", []))
     return "\n".join(parts)
+
+
+def _cells(nb: nbformat.NotebookNode) -> list[tuple[str, str, str]]:
+    """Every cell's id, type and source, without the results copy's own note."""
+    return [(c.id, c.cell_type, c.source) for c in nb.cells if c.id != "results-note"]
 
 
 def execute(clean: nbformat.NotebookNode) -> nbformat.NotebookNode:
@@ -92,8 +98,8 @@ def check(nb: nbformat.NotebookNode, clean: nbformat.NotebookNode) -> None:
     """Refuse to write anything a reader on GitHub should not see. Messages name cells only,
     never the offending text (it may be a path or a name)."""
     code = [c for c in nb.cells if c.cell_type == "code"]
-    if [c.source for c in code] != [c.source for c in clean.cells if c.cell_type == "code"]:
-        raise BuildError("The code cells differ from the clean notebook.")
+    if _cells(nb) != _cells(clean):  # code and Markdown, in order (review 007-r3 #2)
+        raise BuildError("The cells differ from the clean notebook.")
     for cell in code:
         for out in cell.outputs:
             if out.output_type == "error" or out.get("name") == "stderr":

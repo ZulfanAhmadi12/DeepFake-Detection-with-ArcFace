@@ -237,12 +237,18 @@ def _between(nb: nbformat.NotebookNode, first: str, last: str) -> list[nbformat.
     return [c for c in nb.cells[ids.index(first) : ids.index(last)] if c.cell_type == "code"]
 
 
+def _results_cells(nb: nbformat.NotebookNode) -> list[tuple[str, str, str]]:
+    return [(c.id, c.cell_type, c.source) for c in nb.cells if c.id != "results-note"]
+
+
 def test_results_copy_has_the_clean_notebooks_code_and_every_cell_ran() -> None:
     """Regenerate with `uv run python notebooks/build_results.py` after changing the notebook."""
     results = nbformat.read(RESULTS, as_version=4)
     nbformat.validate(results)
     clean = nbformat.read(NOTEBOOK, as_version=4)
     assert [c.source for c in _code(results)] == [c.source for c in _code(clean)]
+    # Markdown too, so the published text and links never go stale (review 007-r3 #2).
+    assert _results_cells(results) == _results_cells(clean)
     for cell in _code(results):
         assert cell.execution_count is not None, cell.id
         for out in cell.outputs:
