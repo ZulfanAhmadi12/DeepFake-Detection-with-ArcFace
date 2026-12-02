@@ -90,13 +90,13 @@ The **Settings** cell has two switches:
 
 ### Setup
 
-**Shows:** ✔ lines confirming the model and feature table are exactly the published files, and whether a GPU is present.
+**Shows:** ✔ lines confirming the model and feature table are exactly the published files. It also says that Part A always runs on the processor (CPU), and whether a GPU is offered for Part B (Part B then reports what it really uses).
 **Say:** "Before anything runs, the notebook checks the files' fingerprints, so we know we are using the exact model described in the report."
 
 ### A1. The data (steps ① and ②)
 
 **Shows:** a table of videos per class (296 used: 147 real and 149 deepfake; 4 excluded) and why videos were excluded (fewer than 50 usable frames). Then a histogram of usable frames per video.
-**How to read the chart:** each bar counts videos. The median video keeps about **451 usable frames**. The chart's right-hand line marks 2,000 frames, from where the paper reports its highest accuracies (94.7–96.2 %).
+**How to read the chart:** each bar counts videos. The median video keeps **448 usable frames** (the median over all 300 videos, including the 4 excluded ones). The chart's right-hand line marks 2,000 frames, from where the paper reports its highest accuracies (94.7–96.2 %).
 **Say:** "The data is balanced, exclusions follow a fixed rule, and our clips are short. Fewer frames means fewer pairs to compare, so we expect lower accuracy than the paper."
 
 ### A2. The 9 features (step ⑤)
@@ -158,7 +158,7 @@ The **Settings** cell has two switches:
 **What happens:** the model the app uses is trained once on all 296 videos, with 19 trees (the median best number from the 5 folds). The notebook trains it again and checks that it gives the same probability as the published model file for every video.
 **Say:** "The model is not a black box: anyone can rebuild it from the published numbers in seconds and get identical results."
 
-### A6. Comparison with the paper, learning curve, feature importance
+### A6. Comparison with the paper, learning curve and feature importance
 
 **Comparison table:**
 
@@ -167,7 +167,7 @@ The **Settings** cell has two switches:
 | Paper, Table 1 (FaceFusion generator) | 500 | 89.5 % |
 | Paper, Table 1 | 4,000 | 96.2 % |
 | Paper, Table 2 (all generators) | – | 94.9 % |
-| This reproduction (FF++ Deepfakes) | about 475 decoded (median) | 77.7 ± 3.6 % |
+| This reproduction (FF++ Deepfakes) | 448 usable (median) | 77.7 ± 3.6 % |
 
 **Learning curve:** accuracy as the model gets more training videos (from about 48 to about 237). It rises from 73.4 % to about 78 % and then **flattens**. More videos *of this kind* would probably not help much; longer videos probably would.
 
