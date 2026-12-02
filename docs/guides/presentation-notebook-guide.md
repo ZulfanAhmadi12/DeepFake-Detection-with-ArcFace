@@ -16,7 +16,7 @@ The notebook itself also explains each section in its text cells. This guide add
 
 **The data:** 300 videos from FaceForensics++ (FF++): 150 real videos and 150 deepfakes made from them with FF++'s "Deepfakes" face-swap method, at compression level C23.
 
-**The result:** 77.7 % accuracy in a fair test. The paper reports 89.5–96.2 % on longer videos from a different generator. Section 6 explains the gap.
+**The result:** 77.7 % accuracy in a fair test. The paper reports 89.5–96.2 % on webcam videos from a different generator. Section 6 explains the gap.
 
 ## 2. The 7 steps (learn these first)
 
@@ -175,7 +175,7 @@ The **Settings** cell has two switches:
 
 **Optional, the 511-combination study** (`RUN_SUBSET_STUDY = True`): with 9 features, each in or out, there are 2⁹ − 1 = 511 possible teams of features. Each team is evaluated with the same fair 5-fold test, and the best and worst 10 are shown. The best team reaches 80.4 %; `p50` alone is the worst at 44.9 %.
 
-**Say:** "We are below the paper because our clips are about 10 times shorter, we use a different face-swap method, and our dataset is small. The learning curve says more short clips would not close the gap. Skewness, the lopsidedness of the similarity pile, carries the most signal, as the method predicts."
+**Say:** "Our clips are about as long as the paper's 500-frame setting, which reached 89.5 %, so length is not the main reason we are lower. The data is: compressed YouTube footage with a 2019 generator, instead of steady webcam recordings with FaceFusion. The learning curve says more clips of this kind would not close the gap. Skewness, the lopsidedness of the similarity pile, carries the most signal, as the method predicts."
 
 ### Part B (optional): one video live (steps ① to ⑥)
 
@@ -220,7 +220,15 @@ The **Settings** cell has two switches:
 ## 6. Questions the professor may ask
 
 **Why is your accuracy lower than the paper's?**
-Three reasons. Our clips have about 450 usable frames; the paper's best results use 4,000. We use a different face-swap method (FF++ Deepfakes, the paper's main table uses FaceFusion). And our dataset is small: 296 videos.
+Mainly because the videos are different, not the method. In order of importance:
+
+1. **Recording conditions.** The paper uses DeepSpeak: people speaking into their own webcam, face-on, in steady light, with all clips of one person joined together. FF++ originals are YouTube clips, mostly news and interviews, where the camera moves and zooms, the light changes and the shot sometimes cuts. The method measures how much the identity wobbles. In webcam video a real person's similarities form a very tight pile, so a swap's extra wobble stands out. In YouTube video real faces already wobble, so the real and fake piles overlap more.
+2. **Generator.** The paper's Table 1 uses FaceFusion, a modern face swapper. FF++ "Deepfakes" is a 2019 autoencoder method. Each generator leaves its own pattern in the similarity pile.
+3. **Compression.** FF++ C23 is compressed, which adds noise to every face embedding. The paper itself shows that compression shifts the statistics: a model trained on original quality falls to 71.6 % on more compressed video, and recovers to 94.9 % when retrained on mixed quality.
+4. **Smaller differences.** We do not use the paper's occlusion filter (a hand or microphone over the face), and our dataset is small: 296 videos.
+
+**The paper gets 89.5 % with only 500 frames. Why can't you, with 448?**
+Exactly because the frame counts are so close, length explains only a small part of the gap (89.5 % versus 77.7 %). The paper's 500-frame row is still clean webcam video with FaceFusion fakes. Ours is compressed YouTube video with a 2019 generator. Two more points: our learning curve flattens at about 78 %, so more clips of the same kind would barely help; and the paper tests on one split of 25 people, while our 77.7 % is the average of 5 folds (± 3.6), which shows how much a single test set can move the score. In short: "This is a reproduction of the method, not a replication of the numbers. The method carries over; the shapes that separate real from fake depend on the camera, the generator and the compression."
 
 **Isn't 77.7 % close to guessing?**
 No. Guessing gives 50 % on this balanced dataset, and ROC AUC is 85.2 % (guessing gives 50 %). But it is not good enough to judge a single video on its own, which is why the app shows a probability with caveats, never a verdict.
