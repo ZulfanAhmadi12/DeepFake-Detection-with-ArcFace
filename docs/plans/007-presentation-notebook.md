@@ -4,12 +4,12 @@
 
 | Field | Value |
 |---|---|
-| **Status** | QA (review r1 Go to QA; r1 #1 and #2 fixed 2026-12-02; QA not started) |
+| **Status** | QA (paused 2026-12-02: Q12, laptop timing, app comparison and macOS need the user; QA finding 1 needs re-review) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
-| **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), then `fix(007): review r1` |
+| **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits |
 | **Review** | [r1](../reviews/007-presentation-notebook-r1.md): Go to QA; Medium #1 and Low #2 fixed before QA (user decision "Fix both, then QA") |
-| **E2E slot** | Not held yet (taken in QA) |
+| **E2E slot** | Held by plan 007 QA since 2026-12-02 |
 
 ## Summary
 
@@ -129,14 +129,31 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
 
 ## QA results
 
-**Commit tested:** …
-**Automated gates:** lint ✔/✘ · type-check ✔/✘ · test ✔/✘ · build n.a.
+**Commit tested:** `af60bab` (fresh clone of the branch in a scratch folder; release files from `detector fetch` of the published `detector-v1`; face model copied from the main checkout and checked with `weights verify`). Q1-Q3 and Q7 ran on `503b184`/`4cc8da5` first and were re-run headless on `af60bab`.
+**Automated gates:** lint ✔ · type-check ✔ · test ✔ (345 passed, 1 deselected) · build n.a.
+**dataviz validator** (implementation, 2026-12-02): real/deepfake `#2a78d6,#eb6834` all PASS; violet PASS.
 
 | ID | Result | Short evidence |
 |---|---|---|
-| Q1 | Not run yet | |
+| Q1 | Passed | JupyterLab in the browser pane (fresh clone, kernel `Python 3 (ipykernel)` from the clone's `.venv`, no other kernelspec): Restart + Run All, 14 code cells, 0 errors, 4 charts, Part B skipped with its message; repeated headless on `af60bab`. Review note: after a kernel restart, Settings, Setup, then Part B (3 cells), then A1 and A2 ran without error (execution order [1]-[7]). |
+| Q2 | Passed | Live CV 77.7 ± 3.6 / 77.2 ± 5.4 / 80.5 ± 12.1 / 78.1 ± 4.9 / 85.2 ± 2.3 and confusion matrix 110/37/29/120 equal `reports/results/report.md`; both "reproduced live" assertions, largest difference 0.0. |
+| Q3 | Passed after fix | ux-copy pass: re-run instruction named only Setup (QA finding 2), terms explained, privacy line scoped; fixed in `af60bab`. |
+| Q4 | Passed | `RUN_SUBSET_STUDY = True`: all 511 subsets equal plan 003 `feature_subsets.csv` (rank, features, accuracy); Part A then took 103 s. |
+| Q5 | Passed (notebook); app UI comparison Needs manual verification | FF++ `Deepfakes/006_002` on GPU: 50 % (Uncertain), `original/006`: 23 % (Leans real); recomputed features equal the feature-table rows exactly, so the probability equals the released model's on that video, i.e. what the app computes. Comparing with the app page needs an upload (user step). |
+| Q6 | Passed | `CUDA_VISIBLE_DEVICES=-1`: CPU notice in Part B, Part A 5-7 s, Part B 71 s total run. Desktop CPU, not a laptop (laptop timing is a user step). Same video gives 43 % on CPU vs 50 % on GPU (QA finding 3). |
+| Q7 | Passed | `models/detector/` renamed: Setup stops with `SetupError: The detector files are not ready. models\detector\detector_v1.json missing; … Run: uv run python -m deepfake_detector.detector fetch`; nothing after Setup ran. |
+| Q8 | Passed | Missing file: "No video file was found at VIDEO_PATH …"; damaged file with the real face model: the app's "We couldn't read this video …"; no path printed, notebook continues, 0 errors. |
+| Q9 | Passed | `nbconvert` started in `notebooks/`: project folder found, 0 errors, Part A 7 s. |
+| Q10 | Passed | Committed `.ipynb`: no outputs, execution counts or absolute paths (tests). JupyterLab autosave wrote outputs into the clone's tracked notebook; its checkpoint is ignored (`.gitignore:37`); `git restore` cleaned it. Nothing under `reports/`, `models/`, `data/` tracked. |
+| Q11 | Passed after fix | Part B outputs held the PC's hostname (onnxruntime GPU-fallback print) and the `.venv` path with the user name (insightface FutureWarning) (QA finding 1). After `4cc8da5`: GPU and CPU runs hold no path, user name, hostname or warning; only `image/png` (6 charts), text and Markdown outputs; kernel console stderr holds no video path. |
+| Q12 🔑 | Needs manual verification | User (and ideally the classmate) walks through the notebook as if presenting. |
+| Setup time (criterion 2) | Passed here; laptop Needs manual verification | 3.4-3.9 s warm, 7.7-8.2 s on a cold start (limit 10 s). |
+| macOS (criterion 8) | Needs manual verification | No Mac available. |
 
 QA findings:
 
 | # | Kind | Scenario | Symptom | Action | Re-review |
 |---|---|---|---|---|---|
+| 1 | Implementation bug (privacy, rule 5 / criterion 7) | Q11 | Part B output showed the computer's hostname (onnxruntime CUDA-fallback print) and the absolute `.venv` path incl. the user name (insightface FutureWarning) on every real-face run | Fixed in `4cc8da5`: model load with stdout captured and warnings ignored, analysis with warnings ignored; regression test `test_part_b_output_holds_no_library_messages` (failed before) | Yes: touches Part B logging (tier A) |
+| 2 | Implementation bug (criterion 1) | Q3 | Restart instruction said "Setup, then the part"; Settings defines `RUN_SUBSET_STUDY` and `VIDEO_PATH`, so A6 or Part B would raise NameError; some terms unexplained | Fixed in `af60bab` (Markdown only) | No |
+| 3 | Outside this plan's scope (pipeline, for the planner) | Q6 | Same video: 43 % on CPU vs 50 % on GPU; ArcFace CPU/GPU float differences move the 9 features by at most 0.13 % relative, enough to cross tree splits for a borderline video. Affects the app and every Mac (CPU only) | Not fixed here; for a backlog item (e.g. a caveat or a documented tolerance) | Follows the new plan |
