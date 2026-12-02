@@ -175,7 +175,7 @@ The **Settings** cell has two switches:
 
 **Optional, the 511-combination study** (`RUN_SUBSET_STUDY = True`): with 9 features, each in or out, there are 2⁹ − 1 = 511 possible teams of features. Each team is evaluated with the same fair 5-fold test, and the best and worst 10 are shown. The best team reaches 80.4 %; `p50` alone is the worst at 44.9 %.
 
-**Say:** "Our clips are about as long as the paper's 500-frame setting, which reached 89.5 %, so length is not the main reason we are lower. The data is: compressed YouTube footage with a 2019 generator, instead of steady webcam recordings with FaceFusion. The learning curve says more clips of this kind would not close the gap. Skewness, the lopsidedness of the similarity pile, carries the most signal, as the method predicts."
+**Say:** "We are below the paper. Our clips are about as long as its 500-frame setting, which reached 89.5 %, so length alone probably does not explain the gap. The dataset, generator, amount of data and face pipeline also differ, and we did not test them separately. The learning curve flattens, so more clips of this kind may not help much. Skewness, the lopsidedness of the similarity pile, carries the most signal."
 
 ### Part B (optional): one video live (steps ① to ⑥)
 
@@ -220,15 +220,16 @@ The **Settings** cell has two switches:
 ## 6. Questions the professor may ask
 
 **Why is your accuracy lower than the paper's?**
-Mainly because the videos are different, not the method. In order of importance:
+We do not know the exact cause, because we did not test the causes one by one. Several things differ from the paper, and we do not rank them:
 
-1. **Recording conditions.** The paper uses DeepSpeak: people speaking into their own webcam, face-on, in steady light, with all clips of one person joined together. FF++ originals are YouTube clips, mostly news and interviews, where the camera moves and zooms, the light changes and the shot sometimes cuts. The method measures how much the identity wobbles. In webcam video a real person's similarities form a very tight pile, so a swap's extra wobble stands out. In YouTube video real faces already wobble, so the real and fake piles overlap more.
-2. **Generator.** The paper's Table 1 uses FaceFusion, a modern face swapper. FF++ "Deepfakes" is a 2019 autoencoder method. Each generator leaves its own pattern in the similarity pile.
-3. **Compression.** FF++ C23 is compressed, which adds noise to every face embedding. The paper itself shows that compression shifts the statistics: a model trained on original quality falls to 71.6 % on more compressed video, and recovers to 94.9 % when retrained on mixed quality.
-4. **Smaller differences.** We do not use the paper's occlusion filter (a hand or microphone over the face), and our dataset is small: 296 videos.
+- **Data and generator.** The paper's main results use DeepSpeak (people speaking in front of their web camera) with FaceFusion swaps. We use FaceForensics++ C23 with its older "Deepfakes" method.
+- **Amount of data.** The paper trains on 116 people with 12.0 hours of real and 7.4 hours of face-swap video. We have 296 short videos in total.
+- **Video length.** Our median is 448 usable frames, and clips vary. The paper's best results use thousands of frames; its 500-frame result is 89.5 %.
+- **Compression.** Our videos are compressed (C23). This may blur small differences, but we did not measure it.
+- **Our pipeline.** We use InsightFace `buffalo_l` for detection, head pose and ArcFace, where the paper uses Dlib, OpenCV and ArcFace, and we have no occlusion filter (ADR-001).
 
 **The paper gets 89.5 % with only 500 frames. Why can't you, with 448?**
-Exactly because the frame counts are so close, length explains only a small part of the gap (89.5 % versus 77.7 %). The paper's 500-frame row is still clean webcam video with FaceFusion fakes. Ours is compressed YouTube video with a 2019 generator. Two more points: our learning curve flattens at about 78 %, so more clips of the same kind would barely help; and the paper tests on one split of 25 people, while our 77.7 % is the average of 5 folds (± 3.6), which shows how much a single test set can move the score. In short: "This is a reproduction of the method, not a replication of the numbers. The method carries over; the shapes that separate real from fake depend on the camera, the generator and the compression."
+The lengths are close, so length alone probably does not explain the 12-point gap. The other differences above are possible causes. Different data on its own is not a full explanation either: the paper's model falls to 48.3 % on Celeb-DF-v2 when trained on FaceFusion, but reaches 99.1 % when retrained on Celeb-DF. Likewise, its drop to 71.6 % at lower bitrates comes from training and testing on different quality, while we train and test on the same C23 quality, so it does not explain our score. The test method differs too: the paper's data has separate training, testing and validation people (116, 25 and 25), while ours is the average of 5 grouped folds (± 3.6). In short: "We reproduced the method on different data. Finding which difference matters most would need separate experiments."
 
 **Isn't 77.7 % close to guessing?**
 No. Guessing gives 50 % on this balanced dataset, and ROC AUC is 85.2 % (guessing gives 50 %). But it is not good enough to judge a single video on its own, which is why the app shows a probability with caveats, never a verdict.
@@ -241,6 +242,9 @@ The best of 511 tries looks good partly by luck (selection bias). The gap of 2.7
 
 **Why is recall's spread so large (± 12.1)?**
 Each fold has only about 30 deepfakes, so a few videos change recall a lot. The pooled confusion matrix (120 of 149 deepfakes found = 80.5 %) is the steadier view.
+
+**Which models does the detector use?**
+The InsightFace `buffalo_l` pack handles step ② (face detection and head pose) and step ③ (ArcFace). Its three models are in the glossary; we did not train them. We trained only the XGBoost classifier in step ⑥. ADR-001 records why we chose it: the paper's Dlib is hard to build on Windows and slow on a CPU.
 
 **What is ArcFace, and why use a face-recognition model to detect fakes?**
 ArcFace was trained on millions of photos to give the same 512 numbers for the same person and very different numbers for different people. It is very good at noticing identity changes. A face swap mixes two identities, so ArcFace's numbers drift more than in a real video.
@@ -262,6 +266,7 @@ Part A is exact on any computer with the locked library versions. Part B can dif
 | Frame | One still picture of a video. |
 | Face embedding | A list of numbers (here 512) that describes a face's identity. |
 | ArcFace | The face-recognition model that makes the embeddings. |
+| InsightFace `buffalo_l` | The ready-made model pack we use: SCRFD-10G (`det_10g.onnx`) finds faces, a 68-landmark model (`1k3d68.onnx`) gives head pose, and an ArcFace ResNet-50 trained on WebFace600K (`w600k_r50.onnx`) makes the embeddings. Non-commercial research use only. |
 | Cosine similarity | How alike two embeddings are: 1 = identical direction, 0 = unrelated. |
 | Distribution | The pile of all similarity scores of one video, and its shape. |
 | Skewness | Lopsidedness of the pile; negative = longer tail towards low values. |
