@@ -4,7 +4,7 @@
 
 | Field | Value |
 |---|---|
-| **Status** | Review (amendment P1, criterion 12 implemented in `f168c35`; needs review r3 of `66c2353..f168c35`, then QA Q13. QA Q1-Q12 of criteria 1-11 done, see QA results) |
+| **Status** | Review (amendment P1, criterion 12 implemented in `f168c35`; needs review r3 of `66c2353..f42ec37` (presenter's-guide links in `f42ec37`), then QA Q13. QA Q1-Q12 of criteria 1-11 done, see QA results) |
 | **References** | requirement R17 (new), R6–R8, R10, R13, R15, R16; contracts `docs/engineering/feature-spec.md` §§3, 5, 6.1, 7; Non-negotiable rules 1, 2, 5 |
 | **Prerequisites** | plan 006 at QA passed **and merged** (macOS install, `detector fetch` of the model and feature table, README install guide); the `detector-v1` GitHub Release published by the user |
 | **Implementation commits** | `e84d127..HEAD` of `claude/plan-007-presentation-notebook` (rebased onto develop `e84d127`): `8e5f82a` feat(007) and `4d8f6a1` docs(007) (reviewed as `4750aa7`/`caf8c13` in r1), `503b184` fix(007) review r1, `4cc8da5` and `af60bab` fix(007) QA findings 1-2, then QA docs commits; after the rebase onto `6f8a799`: `f168c35` feat(007) criterion 12 (amendment P1) |
@@ -123,6 +123,9 @@ User decisions 2026-12-01: JupyterLab in the browser; the notebook is for a clas
     `onnxruntime.get_available_providers()` lists CUDA from the installed package even with
     `CUDA_VISIBLE_DEVICES=-1`; Part A runs on the CPU either way. No value about the machine.
   - Gates at `f168c35`: ruff, format, mypy pass; pytest 348 passed, 1 deselected.
+  - Lead add-on: presenter's guide (`docs/guides/presentation-notebook-guide.md`, develop 68028ed) linked
+    from the README and the notebook's first cell (`main` URL); results copy regenerated (`f42ec37`); gates
+    as above (348 passed).
 - [ ] T5 QA in JupyterLab (browser pane) on Windows; CPU run timing
 
 ## QA scenarios
