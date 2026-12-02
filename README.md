@@ -414,6 +414,8 @@ was trained on, the training comparison is hidden.
 for example by a classmate to a professor, on their own Windows PC or Mac. It needs no dataset:
 it starts from the published feature table, retrains and evaluates the detector live, and
 checks that it gets exactly the published numbers (plan 007).
+To prepare a talk, read the [presenter's guide](docs/guides/presentation-notebook-guide.md):
+what each section shows, what to say, a running order and answers to likely questions.
 
 1. Follow [Install and run](#install-and-run) up to and including the
    `detector fetch` step. `uv sync` also installs JupyterLab (a development package of this
